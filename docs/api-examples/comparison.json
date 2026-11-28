@@ -1,0 +1,52 @@
+{
+  "runA": {
+    "id": 1,
+    "name": "PPO 평가",
+    "kind": "EVAL",
+    "method": "PPO",
+    "evalSet": "in-range-v1",
+    "initialPose": "home",
+    "envVersion": "env-1.0",
+    "seed": 42,
+    "summary": {
+      "runId": 1,
+      "totalEpisodes": 30,
+      "successCount": 20,
+      "successRate": 0.667,
+      "avgSteps": 284.43,
+      "avgReward": 4.96,
+      "failureCounts": {
+        "COLLISION": 3,
+        "DROP": 2,
+        "TIMEOUT": 5
+      }
+    },
+    "representativeVideoId": null
+  },
+  "runB": {
+    "id": 2,
+    "name": "고정 경로 평가",
+    "kind": "EVAL",
+    "method": "FIXED",
+    "evalSet": "in-range-v1",
+    "initialPose": "home",
+    "envVersion": "env-1.0",
+    "seed": 42,
+    "summary": {
+      "runId": 2,
+      "totalEpisodes": 30,
+      "successCount": 13,
+      "successRate": 0.433,
+      "avgSteps": 309.93,
+      "avgReward": 2.82,
+      "failureCounts": {
+        "COLLISION": 5,
+        "DROP": 5,
+        "TIMEOUT": 7
+      }
+    },
+    "representativeVideoId": null
+  },
+  "comparable": true,
+  "mismatches": []
+}
