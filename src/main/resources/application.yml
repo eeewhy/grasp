@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: grasp
+  datasource:
+    url: jdbc:sqlite:./data/grasp.db?date_class=TEXT&busy_timeout=5000
+    driver-class-name: org.sqlite.JDBC
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
+app:
+  storage-dir: ./uploads
+logging:
+  file:
+    name: logs/app.log

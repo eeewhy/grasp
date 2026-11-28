@@ -1,0 +1,80 @@
+package com.example.grasp.config;
+
+import java.io.IOException;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@Configuration
+public class SecurityConfig {
+
+    /** 비밀번호는 BCrypt 해시로 저장·비교 */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain webChain(HttpSecurity http) throws Exception {
+        http
+            // CSRF: XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더로 보내야 POST/PATCH/DELETE 가능
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+
+            // 회원/비회원 접근 규칙
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/", "/index.html", "/assets/**", "/login", "/signup", "/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/**").authenticated()
+                .anyRequest().permitAll())
+
+            // 로그인: email, password 폼으로 받고 redirect 대신 JSON 응답
+            .formLogin(form -> form
+                .loginPage("/login")
+                .loginProcessingUrl("/api/auth/login")
+                .usernameParameter("email")
+                .passwordParameter("password")
+                .successHandler((req, res, authn) -> {
+                    log.info("login success email={}", authn.getName());
+                    writeJson(res, 200, "LOGIN_OK", "로그인되었습니다.");
+                })
+                .failureHandler((req, res, ex) -> {
+                    log.warn("login failed email={}", req.getParameter("email"));
+                    writeJson(res, 401, "LOGIN_FAILED", "이메일 또는 비밀번호가 올바르지 않습니다.");
+                })
+                .permitAll())
+
+            .logout(logout -> logout
+                .logoutUrl("/api/auth/logout")
+                .logoutSuccessHandler((req, res, authn) -> res.setStatus(204)))
+
+            // 비로그인 401, 권한 없음 403 (JSON)
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((req, res, e) ->
+                    writeJson(res, 401, "UNAUTHORIZED", "로그인이 필요합니다."))
+                .accessDeniedHandler((req, res, e) ->
+                    writeJson(res, 403, "ACCESS_DENIED", "권한이 없습니다.")));
+
+        return http.build();
+    }
+
+    private static void writeJson(HttpServletResponse res, int status, String code, String detail)
+            throws IOException {
+        res.setStatus(status);
+        res.setContentType("application/json;charset=UTF-8");
+        res.getWriter().write("{\"status\":" + status + ",\"code\":\"" + code
+                + "\",\"detail\":\"" + detail + "\"}");
+    }
+}
