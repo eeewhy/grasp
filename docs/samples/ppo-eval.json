@@ -1,0 +1,274 @@
+{
+  "episodes": [
+    {
+      "episodeNo": 1,
+      "startPos": "4.2,0.0,20.4",
+      "success": false,
+      "failureType": "TIMEOUT",
+      "rewardSum": -0.5,
+      "steps": 500,
+      "recordedAt": "2026-11-30T14:00:30"
+    },
+    {
+      "episodeNo": 2,
+      "startPos": "-6.7,0.0,23.3",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.65,
+      "steps": 267,
+      "recordedAt": "2026-11-30T14:01:00"
+    },
+    {
+      "episodeNo": 3,
+      "startPos": "7.1,0.0,30.2",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 6.43,
+      "steps": 185,
+      "recordedAt": "2026-11-30T14:01:30"
+    },
+    {
+      "episodeNo": 4,
+      "startPos": "11.8,0.0,21.3",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 6.74,
+      "steps": 293,
+      "recordedAt": "2026-11-30T14:02:00"
+    },
+    {
+      "episodeNo": 5,
+      "startPos": "-2.3,0.0,20.4",
+      "success": false,
+      "failureType": "TIMEOUT",
+      "rewardSum": -1.21,
+      "steps": 500,
+      "recordedAt": "2026-11-30T14:02:30"
+    },
+    {
+      "episodeNo": 6,
+      "startPos": "-8.4,0.0,27.6",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.75,
+      "steps": 299,
+      "recordedAt": "2026-11-30T14:03:00"
+    },
+    {
+      "episodeNo": 7,
+      "startPos": "-14.2,0.0,23.0",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.2,
+      "steps": 206,
+      "recordedAt": "2026-11-30T14:03:30"
+    },
+    {
+      "episodeNo": 8,
+      "startPos": "4.5,0.0,28.2",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.99,
+      "steps": 185,
+      "recordedAt": "2026-11-30T14:04:00"
+    },
+    {
+      "episodeNo": 9,
+      "startPos": "-8.4,0.0,28.8",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.53,
+      "steps": 173,
+      "recordedAt": "2026-11-30T14:04:30"
+    },
+    {
+      "episodeNo": 10,
+      "startPos": "9.3,0.0,20.1",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.27,
+      "steps": 178,
+      "recordedAt": "2026-11-30T14:05:00"
+    },
+    {
+      "episodeNo": 11,
+      "startPos": "9.2,0.0,30.5",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 6.46,
+      "steps": 190,
+      "recordedAt": "2026-11-30T14:05:30"
+    },
+    {
+      "episodeNo": 12,
+      "startPos": "-4.8,0.0,22.3",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.38,
+      "steps": 258,
+      "recordedAt": "2026-11-30T14:06:00"
+    },
+    {
+      "episodeNo": 13,
+      "startPos": "13.7,0.0,25.0",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.79,
+      "steps": 248,
+      "recordedAt": "2026-11-30T14:06:30"
+    },
+    {
+      "episodeNo": 14,
+      "startPos": "-12.2,0.0,21.5",
+      "success": false,
+      "failureType": "DROP",
+      "rewardSum": -0.21,
+      "steps": 319,
+      "recordedAt": "2026-11-30T14:07:00"
+    },
+    {
+      "episodeNo": 15,
+      "startPos": "10.4,0.0,29.1",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.59,
+      "steps": 291,
+      "recordedAt": "2026-11-30T14:07:30"
+    },
+    {
+      "episodeNo": 16,
+      "startPos": "9.2,0.0,30.9",
+      "success": false,
+      "failureType": "COLLISION",
+      "rewardSum": 0.04,
+      "steps": 229,
+      "recordedAt": "2026-11-30T14:08:00"
+    },
+    {
+      "episodeNo": 17,
+      "startPos": "1.1,0.0,34.6",
+      "success": false,
+      "failureType": "TIMEOUT",
+      "rewardSum": 0.65,
+      "steps": 500,
+      "recordedAt": "2026-11-30T14:08:30"
+    },
+    {
+      "episodeNo": 18,
+      "startPos": "-3.6,0.0,28.3",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.25,
+      "steps": 237,
+      "recordedAt": "2026-11-30T14:09:00"
+    },
+    {
+      "episodeNo": 19,
+      "startPos": "9.9,0.0,29.3",
+      "success": false,
+      "failureType": "COLLISION",
+      "rewardSum": -1.12,
+      "steps": 240,
+      "recordedAt": "2026-11-30T14:09:30"
+    },
+    {
+      "episodeNo": 20,
+      "startPos": "10.9,0.0,28.7",
+      "success": false,
+      "failureType": "DROP",
+      "rewardSum": -1.99,
+      "steps": 384,
+      "recordedAt": "2026-11-30T14:10:00"
+    },
+    {
+      "episodeNo": 21,
+      "startPos": "6.1,0.0,20.7",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.63,
+      "steps": 217,
+      "recordedAt": "2026-11-30T14:10:30"
+    },
+    {
+      "episodeNo": 22,
+      "startPos": "-8.2,0.0,24.3",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.92,
+      "steps": 195,
+      "recordedAt": "2026-11-30T14:11:00"
+    },
+    {
+      "episodeNo": 23,
+      "startPos": "-12.6,0.0,23.5",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 7.52,
+      "steps": 177,
+      "recordedAt": "2026-11-30T14:11:30"
+    },
+    {
+      "episodeNo": 24,
+      "startPos": "-12.0,0.0,24.2",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.61,
+      "steps": 226,
+      "recordedAt": "2026-11-30T14:12:00"
+    },
+    {
+      "episodeNo": 25,
+      "startPos": "4.1,0.0,25.5",
+      "success": false,
+      "failureType": "TIMEOUT",
+      "rewardSum": -0.48,
+      "steps": 500,
+      "recordedAt": "2026-11-30T14:12:30"
+    },
+    {
+      "episodeNo": 26,
+      "startPos": "-3.9,0.0,23.1",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 6.6,
+      "steps": 245,
+      "recordedAt": "2026-11-30T14:13:00"
+    },
+    {
+      "episodeNo": 27,
+      "startPos": "-7.0,0.0,34.0",
+      "success": false,
+      "failureType": "COLLISION",
+      "rewardSum": -0.38,
+      "steps": 399,
+      "recordedAt": "2026-11-30T14:13:30"
+    },
+    {
+      "episodeNo": 28,
+      "startPos": "4.4,0.0,29.1",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 8.77,
+      "steps": 150,
+      "recordedAt": "2026-11-30T14:14:00"
+    },
+    {
+      "episodeNo": 29,
+      "startPos": "-9.9,0.0,30.9",
+      "success": false,
+      "failureType": "TIMEOUT",
+      "rewardSum": -1.03,
+      "steps": 500,
+      "recordedAt": "2026-11-30T14:14:30"
+    },
+    {
+      "episodeNo": 30,
+      "startPos": "-10.1,0.0,25.7",
+      "success": true,
+      "failureType": null,
+      "rewardSum": 6.06,
+      "steps": 242,
+      "recordedAt": "2026-11-30T14:15:00"
+    }
+  ]
+}
