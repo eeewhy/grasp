@@ -1,0 +1,13 @@
+{
+  "runId": 1,
+  "totalEpisodes": 30,
+  "successCount": 20,
+  "successRate": 0.667,
+  "avgSteps": 284.43,
+  "avgReward": 4.96,
+  "failureCounts": {
+    "COLLISION": 3,
+    "DROP": 2,
+    "TIMEOUT": 5
+  }
+}
