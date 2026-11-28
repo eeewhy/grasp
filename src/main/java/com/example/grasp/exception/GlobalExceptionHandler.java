@@ -88,4 +88,4 @@ public class GlobalExceptionHandler {
         pd.setProperty("code", code);
         return ResponseEntity.status(status).body(pd);
     }
-}
+}
