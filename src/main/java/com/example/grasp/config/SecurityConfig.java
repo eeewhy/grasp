@@ -3,13 +3,18 @@ package com.example.grasp.config;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import com.example.grasp.security.ApiTokenAuthFilter;
+import com.example.grasp.service.ApiTokenService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
@@ -23,7 +28,33 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * 1번 체인: Python 수집기용 (토큰 로그인).
+     * "Authorization: Bearer ..." 헤더가 있고 회차·첨부 업로드 주소일 때만 이 체인을 탄다.
+     * 쿠키·세션을 안 쓰므로 CSRF가 필요 없다.
+     */
     @Bean
+    @Order(1)
+    public SecurityFilterChain tokenChain(HttpSecurity http, ApiTokenService apiTokenService) throws Exception {
+        http
+            .securityMatcher(req -> {
+                String header = req.getHeader("Authorization");
+                return header != null && header.startsWith("Bearer ")
+                    && req.getRequestURI().matches("/api/runs/\\d+/(episodes|attachments).*");
+            })
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .addFilterBefore(new ApiTokenAuthFilter(apiTokenService), UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((req, res, e) ->
+                    writeJson(res, 401, "INVALID_TOKEN", "토큰이 없거나 올바르지 않습니다.")));
+        return http.build();
+    }
+
+    /** 2번 체인: 브라우저(React)용 (세션 로그인 + CSRF) */
+    @Bean
+    @Order(2)
     public SecurityFilterChain webChain(HttpSecurity http) throws Exception {
         http
             // CSRF: XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더로 보내야 POST/PATCH/DELETE 가능
