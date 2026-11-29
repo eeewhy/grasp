@@ -9,6 +9,7 @@ import com.example.grasp.domain.RunStatus;
 public interface RunRepository extends JpaRepository<Run, Long> {
     List<Run> findByOwnerIdAndArchived(Long ownerId, boolean archived, Sort sort);
     boolean existsByModelId(Long modelId);
+    List<Run> findByModelIdOrderByCreatedAtDesc(Long modelId);
 
     // 대시보드 (B)
     List<Run> findTop5ByOwnerIdAndArchivedFalseOrderByCreatedAtDesc(Long ownerId);

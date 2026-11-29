@@ -13,6 +13,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,6 +28,11 @@ public class GlobalExceptionHandler {
         log.warn("{} {} -> {} {}", req.getMethod(), req.getRequestURI(),
                  e.getStatus().value(), e.getCode());
         return problem(e.getStatus(), e.getCode(), e.getMessage());
+    }
+    
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ProblemDetail> handleMissingPart(MissingServletRequestPartException e) {
+        return problem(HttpStatus.BAD_REQUEST, "MISSING_PART", e.getRequestPartName() + " 파일이 필요합니다.");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

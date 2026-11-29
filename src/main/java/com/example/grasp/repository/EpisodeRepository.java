@@ -10,7 +10,10 @@ import com.example.grasp.domain.Episode;
 import com.example.grasp.domain.FailureType;
 
 public interface EpisodeRepository extends JpaRepository<Episode, Long> {
-    List<Episode> findByRunIdAndEpisodeNoIn(Long runId, Collection<Integer> episodeNos);
+    // 첨부 삭제 전 확인 (A)
+    boolean existsByVideoId(Long attachmentId);
+    
+	List<Episode> findByRunIdAndEpisodeNoIn(Long runId, Collection<Integer> episodeNos);
     List<Episode> findByRunIdOrderByEpisodeNo(Long runId);
     List<Episode> findByRunIdAndSuccessOrderByEpisodeNo(Long runId, boolean success);
     Optional<Episode> findByRunIdAndEpisodeNo(Long runId, Integer episodeNo);
