@@ -32,7 +32,7 @@ def main():
     p.add_argument("--file", required=True)
     p.add_argument("--email")
     p.add_argument("--password")
-    p.add_argument("--token", help="A가 수집 토큰을 만들면 사용 (지금은 미사용)")
+    p.add_argument("--token", help="수집 토큰 (POST /api/users/me/token 으로 발급)")
     args = p.parse_args()
 
     with open(args.file, encoding="utf-8") as f:
@@ -57,6 +57,9 @@ def main():
     if res.status_code in (200, 201):
         r = res.json()
         print(f"받음 {r['received']} / 새로 저장 {r['created']} / 건너뜀 {r['skipped']}")
+    elif res.status_code == 401:
+        print("토큰이 틀렸거나 만료됐어요. 토큰을 새로 받아 주세요.")
+        sys.exit(1)
     elif res.status_code == 409:
         print("충돌: " + res.json().get("detail", res.text))
         sys.exit(1)
