@@ -1,6 +1,7 @@
 package com.example.grasp.service;
 
 import java.util.List;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,6 +103,7 @@ public class RunService {
 
     /** 삭제 = 보관 처리 (회차 기록은 남긴다) */
     @Transactional
+    @CacheEvict(cacheNames = "runSummary", key = "#runId")
     public void archive(Long runId, Long userId) {
         Run run = requireOwnedRun(runId, userId);
         run.archive();

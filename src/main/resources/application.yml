@@ -2,7 +2,7 @@ spring:
   application:
     name: grasp
   datasource:
-    url: jdbc:sqlite:./data/grasp.db?date_class=TEXT&busy_timeout=5000
+    url: jdbc:sqlite:./data/grasp.db?date_class=TEXT&busy_timeout=5000&journal_mode=WAL
     driver-class-name: org.sqlite.JDBC
   jpa:
     database-platform: org.hibernate.community.dialect.SQLiteDialect
@@ -12,6 +12,11 @@ spring:
   sql:
     init:
       mode: always
+  cache:
+    type: caffeine
+    cache-names: runSummary
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=10m
   servlet:
     multipart:
       max-file-size: 200MB
@@ -21,3 +26,11 @@ app:
 logging:
   file:
     name: logs/app.log
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized

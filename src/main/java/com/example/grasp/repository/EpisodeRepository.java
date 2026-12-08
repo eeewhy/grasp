@@ -41,6 +41,22 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
          + "from Episode e where e.run.owner.id = :ownerId and e.run.archived = false")
     SummaryRow summarizeByOwner(@Param("ownerId") Long ownerId);
 
+    /**
+     * 여러 run의 집계를 한 번에 조회 (대시보드 "최근 실험" N+1 방지).
+     * run마다 summarize()를 반복 호출하는 대신 이 쿼리 하나로 묶어서 가져온다.
+     */
+    @Query("select e.run.id as runId, count(e) as total, "
+         + "sum(case when e.success = true then 1 else 0 end) as successCount, "
+         + "avg(e.steps) as avgSteps, avg(e.rewardSum) as avgReward "
+         + "from Episode e where e.run.id in :runIds group by e.run.id")
+    List<BatchSummaryRow> summarizeBatch(@Param("runIds") Collection<Long> runIds);
+
+    /** 여러 run의 실패 유형별 건수를 한 번에 조회 (위와 같은 이유) */
+    @Query("select e.run.id as runId, e.failureType as failureType, count(e) as count from Episode e "
+         + "where e.run.id in :runIds and e.success = false and e.failureType is not null "
+         + "group by e.run.id, e.failureType")
+    List<BatchFailureCountRow> countFailuresBatch(@Param("runIds") Collection<Long> runIds);
+
     interface SummaryRow {
         Long getTotal();
         Long getSuccessCount();
@@ -48,8 +64,16 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
         Double getAvgReward();
     }
 
+    interface BatchSummaryRow extends SummaryRow {
+        Long getRunId();
+    }
+
     interface FailureCountRow {
         FailureType getFailureType();
         Long getCount();
+    }
+
+    interface BatchFailureCountRow extends FailureCountRow {
+        Long getRunId();
     }
 }

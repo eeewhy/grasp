@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.grasp.domain.Attachment;
@@ -41,6 +42,7 @@ public class EpisodeService {
      * 하나라도 실패하면 묶음 전체가 롤백된다.
      */
     @Transactional
+    @CacheEvict(cacheNames = "runSummary", key = "#runId")
     public EpisodeBatchResult ingest(Long runId, EpisodeBatchRequest req, Long userId) {
         Run run = runService.requireOwnedRun(runId, userId);              // 404 / 403
         if (run.isArchived()) {
