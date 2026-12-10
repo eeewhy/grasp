@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>비교 영상 편집기 · GraspLab</title>
+    <link rel="stylesheet" href="/editor.css">
+    <script type="module" src="/editor.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand">GraspLab</p>
+        <h1>비교 영상 편집기</h1>
+        <p>두 MP4에서 기준 시점을 정하고 같은 길이로 잘라 좌우 비교 영상을 만듭니다.</p>
+      </header>
+      <form id="editor">
+        <div class="inputs">
+          <section class="card" aria-labelledby="title-a">
+            <h2 id="title-a">영상 A</h2>
+            <label for="file-a">MP4 파일 선택</label>
+            <input id="file-a" type="file" accept="video/mp4,.mp4">
+            <p id="name-a" class="filename"></p>
+            <video id="video-a" aria-label="영상 A 미리보기" controls muted preload="metadata" hidden></video>
+            <div class="range">
+              <label for="start-a">시작 시점(초)</label>
+              <input id="start-a" type="number" min="0" max="3600" step="0.001" value="0" required>
+              <button type="button" id="capture-a" disabled>현재 위치 사용</button>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="title-b">
+            <h2 id="title-b">영상 B</h2>
+            <label for="file-b">MP4 파일 선택</label>
+            <input id="file-b" type="file" accept="video/mp4,.mp4">
+            <p id="name-b" class="filename"></p>
+            <video id="video-b" aria-label="영상 B 미리보기" controls muted preload="metadata" hidden></video>
+            <div class="range">
+              <label for="start-b">시작 시점(초)</label>
+              <input id="start-b" type="number" min="0" max="3600" step="0.001" value="0" required>
+              <button type="button" id="capture-b" disabled>현재 위치 사용</button>
+            </div>
+          </section>
+        </div>
+        <div class="card actions">
+          <label for="duration">비교 길이(초)</label>
+          <input id="duration" type="number" min="1" max="60" step="0.04" value="4" required>
+          <button id="render" class="primary" type="submit" disabled>비교 MP4 만들기</button>
+          <span>각 파일 64 MiB 이하 · 소리 없는 좌우 영상</span>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+      <section id="result" class="card" hidden>
+        <div class="actions result-heading">
+          <h2>비교 영상</h2>
+          <a id="download" class="primary" download="grasplab-comparison.mp4">MP4 다운로드</a>
+        </div>
+        <video id="output" controls aria-label="합성된 비교 영상"></video>
+      </section>
+    </main>
+  </body>
+</html>
