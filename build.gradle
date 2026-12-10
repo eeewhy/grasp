@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'org.asciidoctor.jvm.convert' version '4.0.5'
 }
 
 group = 'com.example'
@@ -32,6 +33,8 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-restdocs'
+	testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
@@ -42,6 +45,27 @@ dependencies {
 	implementation 'com.github.ben-manes.caffeine:caffeine'
 }
 
+def snippetsDir = layout.buildDirectory.dir('generated-snippets')
+
 tasks.named('test') {
+	outputs.dir snippetsDir
 	useJUnitPlatform()
+}
+
+tasks.named('asciidoctor') {
+	dependsOn tasks.named('test')
+	inputs.dir snippetsDir
+	outputDir = layout.buildDirectory.dir('docs/asciidoc').get().asFile
+	outputOptions {
+		separateOutputDirs = false
+	}
+	attributes 'snippets': snippetsDir.get().asFile.absolutePath
+}
+
+tasks.named('bootJar') {
+	def apiDocs = tasks.named('asciidoctor')
+	dependsOn apiDocs
+	from(apiDocs.map { it.outputDir }) {
+		into 'BOOT-INF/classes/static/docs'
+	}
 }

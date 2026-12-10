@@ -1,0 +1,39 @@
+= GraspLab API
+:toc:
+
+== Compare runs
+
+`GET /api/comparisons` compares two runs owned by the signed-in user.
+The response contains each run's episode summary and indicates whether the evaluation conditions match.
+
+=== Request
+
+include::{snippets}/comparisons-get/http-request.adoc[]
+
+include::{snippets}/comparisons-get/query-parameters.adoc[]
+
+=== 200 OK
+
+include::{snippets}/comparisons-get/http-response.adoc[]
+
+include::{snippets}/comparisons-get/response-fields.adoc[]
+
+=== 400 Bad Request
+
+Both query parameters reference the same run.
+
+include::{snippets}/comparisons-get-same-run/http-request.adoc[]
+
+include::{snippets}/comparisons-get-same-run/http-response.adoc[]
+
+include::{snippets}/comparisons-get-same-run/response-fields.adoc[]
+
+=== 401 Unauthorized
+
+The client has no signed-in session.
+
+include::{snippets}/comparisons-get-unauthorized/http-request.adoc[]
+
+include::{snippets}/comparisons-get-unauthorized/http-response.adoc[]
+
+include::{snippets}/comparisons-get-unauthorized/response-fields.adoc[]
