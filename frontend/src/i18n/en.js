@@ -79,6 +79,8 @@ export default {
   "dash.token.once": "This token is shown only now. Copy it somewhere safe. Usage:",
   "dash.token.issue": "Issue a token",
   "dash.token.issuing": "Issuing...",
+  "dash.token.issueError": "Could not issue the token.",
+  "dash.token.revokeError": "Could not revoke the token.",
   "dash.chart.title": "Recent experiment success rate",
   "dash.chart.series": "Success rate (%)",
   "dash.recent.title": "Recent experiments",

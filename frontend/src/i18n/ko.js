@@ -80,6 +80,8 @@ export default {
   "dash.token.once": "이 토큰은 지금만 보여집니다. 안전한 곳에 복사해두세요. 사용법:",
   "dash.token.issue": "토큰 발급받기",
   "dash.token.issuing": "발급 중...",
+  "dash.token.issueError": "토큰 발급에 실패했습니다.",
+  "dash.token.revokeError": "토큰 폐기에 실패했습니다.",
   "dash.chart.title": "최근 실험 성공률",
   "dash.chart.series": "성공률 (%)",
   "dash.recent.title": "최근 실험",

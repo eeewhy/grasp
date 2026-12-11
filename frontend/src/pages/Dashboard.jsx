@@ -7,6 +7,7 @@ import StatCard from "../components/StatCard";
 import Badge from "../components/Badge";
 import { getDashboard } from "../api/runs";
 import { issueCollectorToken, revokeCollectorToken } from "../api/auth";
+import { ApiError } from "../api/client";
 import { useI18n } from "../i18n";
 
 const REFRESH_MS = 10_000;
@@ -48,9 +49,12 @@ export default function Dashboard() {
 
   async function handleIssueToken() {
     setTokenBusy(true);
+    setError("");
     try {
       const res = await issueCollectorToken();
       setCollectorToken(res.token);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("dash.token.issueError"));
     } finally {
       setTokenBusy(false);
     }
@@ -59,9 +63,12 @@ export default function Dashboard() {
   async function handleRevokeToken() {
     if (!window.confirm(t("dash.token.revokeConfirm"))) return;
     setTokenBusy(true);
+    setError("");
     try {
       await revokeCollectorToken();
       setCollectorToken(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("dash.token.revokeError"));
     } finally {
       setTokenBusy(false);
     }
