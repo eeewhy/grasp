@@ -1,16 +1,33 @@
-# React + Vite
+# GraspLab 프런트엔드
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + Tailwind CSS + Recharts로 만든 GraspLab 화면입니다.
 
-Currently, two official plugins are available:
+## 실행
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+저장소 루트에서:
 
-## React Compiler
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run dev      # http://localhost:5173
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+개발 서버는 `/api` 요청을 `http://localhost:8080`의 Spring Boot 백엔드로 넘깁니다 ([`vite.config.js`](vite.config.js)). 백엔드 실행 방법은 [루트 README](../README.md)를 보세요.
 
-## Expanding the Oxlint configuration
+| 명령 | 용도 |
+| --- | --- |
+| `npm run dev` | 개발 서버 |
+| `npm run build` | 배포용 빌드 (`dist/`) |
+| `npm run lint` | Oxlint 검사 |
+| `npm run preview` | 빌드 결과 미리보기 |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## 폴더 구조
+
+```text
+src/
+├── api/          백엔드 API 호출 (auth, runs, episodes, models)
+├── components/   공통 UI (Layout, Sidebar, Topbar, StatCard, Badge)
+├── context/      로그인 상태 (AuthContext)
+├── pages/        화면 (Dashboard, RunList, RunDetail, Comparison, Replay, ModelVault, Devices, Login)
+├── mocks/        MSW 목 API
+└── data/         장비 화면용 목 데이터
+```

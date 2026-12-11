@@ -28,7 +28,7 @@ grasp/
   gradlew.bat           백엔드 빌드·실행 명령
   frontend/             React 화면
   tools/video-editor/   독립 영상 편집기
-  docs/TEAM_SETUP.md    팀 설치 안내
+  docs/TEAM_SETUP.md    팀 설치 안내 (요약은 루트 README.md)
 ```
 
 이미 팀 저장소를 복제했다면 `git status`로 개인 변경을 확인한 뒤 `kimyeonho`로 이동하고 `git pull --ff-only`로 최신 소스를 받습니다.

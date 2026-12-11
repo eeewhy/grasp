@@ -1,5 +1,7 @@
 # B 담당 안내: 회차 수집 · 결과 요약 · 실험 비교
 
+> **보관용 문서**예요. PR #1 당시 작업 안내라서 지금 코드와 다를 수 있어요. 현재 실행 방법은 [루트 README](../../README.md)를 보세요.
+
 > 브랜치 `feature/b-episodes` (PR #1). 서버 코드는 기본 동작까지 만들어져 있고, 아래 "B가 할 일"이 남아 있습니다.
 
 ## 1. 이미 만들어진 것 (PR #1)
@@ -28,7 +30,7 @@
 | GET | `/api/dashboard` | 200 | 401 |
 | GET | `/api/comparisons?runA=1&runB=2` | 200 | 400, 403, 404 |
 
-회차 JSON 예시: [`docs/sample-episodes.json`](sample-episodes.json)
+회차 JSON 예시: [`docs/samples/sample-episodes.json`](../samples/sample-episodes.json)
 
 ## 2. 핵심 규칙 (발표 질의응답에서 설명할 부분)
 
@@ -53,7 +55,7 @@
 ## 4. 로컬 테스트 방법 (A의 실험 등록 API가 생기기 전)
 
 1. 서버 실행 후 회원가입·로그인 (`POST /api/users`, `POST /api/auth/login`)
-2. DB Browser for SQLite로 `data/grasp.db`를 열어 `runs`에 행을 직접 추가 (서버는 끈 상태에서)
+2. `POST /api/runs`로 실험을 등록 (당시에는 SQLite 파일에 직접 넣었지만, 지금은 PostgreSQL과 실험 등록 API를 써요)
 3. 로그인 세션으로 `POST /api/runs/1/episodes` 호출 (헤더 `X-XSRF-TOKEN`에 `GET /api/auth/csrf`의 token)
 
 ## 5. 이클립스에서 주의

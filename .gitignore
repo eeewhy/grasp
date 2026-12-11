@@ -37,6 +37,5 @@ out/
 .vscode/
 
 ### 실행 중 생성되는 파일 ###
-data/*.db
 logs/
 uploads/
