@@ -33,6 +33,11 @@ app:
   storage-dir: ./uploads
   # 운영자로 올릴 계정(쉼표 구분). 기동할 때 이미 가입된 계정만 ADMIN으로 바꾼다.
   admin-emails: ${APP_ADMIN_EMAILS:}
+  # 지표(/actuator/**) 전용 Basic 계정. 비밀번호를 비워 두면 지표가 완전히 잠긴다.
+  # Prometheus로 스크랩할 때만 APP_METRICS_PASSWORD를 설정한다.
+  metrics:
+    username: ${APP_METRICS_USERNAME:metrics}
+    password: ${APP_METRICS_PASSWORD:}
 logging:
   file:
     name: logs/app.log

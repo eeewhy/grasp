@@ -3,6 +3,7 @@ package com.example.grasp.config;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,8 +11,11 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -30,6 +34,48 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * 0번 체인: 운영 지표(Actuator) 전용.
+     *
+     * <p>`/actuator/**`는 예전에 로그인 없이 열려 있었다(`anyRequest().permitAll()`에 걸려서).
+     * 지표에는 요청 경로·캐시 상태 같은 내부 정보가 들어가므로 자격증명을 요구한다.
+     *
+     * <p>Prometheus 같은 수집기는 세션 쿠키를 쓸 수 없어서 **HTTP Basic 전용 계정**을 둔다.
+     * `app.metrics.password`(환경변수 `APP_METRICS_PASSWORD`)를 설정하면 그 계정이 만들어지고,
+     * 비워 두면 계정이 아예 없어서 모든 요청이 401이다 — 기본값은 "잠긴 상태"다.
+     * 이 계정은 DB 회원과 완전히 분리돼 있고 지표 읽기 권한(ROLE_METRICS)만 가진다.
+     */
+    @Bean
+    @Order(0)
+    public SecurityFilterChain metricsChain(HttpSecurity http, PasswordEncoder passwordEncoder,
+            @Value("${app.metrics.username:metrics}") String metricsUsername,
+            @Value("${app.metrics.password:}") String metricsPassword) throws Exception {
+        http
+            .securityMatcher("/actuator/**")
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("METRICS"))
+            // 표준 Basic 인증 흐름을 그대로 둔다 — 수집기가 WWW-Authenticate로 판단할 수 있다.
+            .httpBasic(basic -> basic.realmName("GraspLab metrics"))
+            .userDetailsService(metricsUser(metricsUsername, metricsPassword, passwordEncoder));
+        return http.build();
+    }
+
+    /** 지표 전용 계정. 비밀번호가 비어 있으면 계정 없이 돌려줘서 모든 접근이 막힌다. */
+    private UserDetailsService metricsUser(String username, String password, PasswordEncoder encoder) {
+        InMemoryUserDetailsManager users = new InMemoryUserDetailsManager();
+        if (password == null || password.isBlank()) {
+            log.info("actuator locked: app.metrics.password is not set, so /actuator/** rejects every request");
+            return users;
+        }
+        users.createUser(User.withUsername(username)
+                .password(encoder.encode(password))
+                .roles("METRICS")
+                .build());
+        log.info("actuator metrics user enabled: {}", username);
+        return users;
     }
 
     /**
@@ -75,6 +121,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/users", "/api/auth/login").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").authenticated()
+                // 정적 자원과 해시 라우팅용 경로만 남는다. /actuator/**는 0번 체인이 가져간다.
                 .anyRequest().permitAll())
 
             // 로그인: email, password 폼으로 받고 redirect 대신 JSON 응답
