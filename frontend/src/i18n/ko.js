@@ -352,6 +352,22 @@ export default {
   "admin.demoteConfirm": "{email} 계정의 운영자 권한을 회수하시겠습니까?",
   "admin.bootstrapNote": "첫 운영자는 서버 설정(APP_ADMIN_EMAILS)에 이메일을 넣고 다시 실행하면 지정됩니다. 자신의 운영자 권한은 스스로 내릴 수 없습니다.",
 
+  // 실행 파라미터 (config_json)
+  "config.key": "항목",
+  "config.value": "값",
+  "detail.config.title": "실행 파라미터",
+  "detail.config.sub": "수집기가 이 실행과 함께 기록한 설정값입니다. 같은 조건에서 비교하려면 이 값들이 어떻게 달랐는지도 함께 봐야 합니다.",
+  "detail.config.empty": "이 실행에는 기록된 파라미터가 없습니다.",
+  "detail.config.invalid": "JSON으로 읽을 수 없어서 원문을 그대로 보여줍니다.",
+  "compare.config.title": "실행 파라미터 차이",
+  "compare.config.sub": "조건 일치 여부가 \"같은 환경에서 비교했는가\"라면, 여기서는 \"정책을 만든 설정이 무엇이 달랐는가\"를 봅니다. 성능 차이의 원인을 환경과 설정으로 나눠서 볼 수 있습니다.",
+  "compare.config.summary": "항목 {total}개 중 {diff}개 다름",
+  "compare.config.onlyDiff": "다른 항목만 보기",
+  "compare.config.allSame": "두 실행의 파라미터가 모두 같습니다.",
+  "compare.config.none": "두 실행 모두 기록된 파라미터가 없습니다.",
+  "compare.config.missing": "기록 없음",
+  "compare.config.different": "✕ 다름",
+
   // 표 머리글 (여러 화면 공용)
   "table.name": "실험명",
   "table.kind": "종류",

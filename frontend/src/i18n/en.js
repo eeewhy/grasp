@@ -351,6 +351,22 @@ export default {
   "admin.demoteConfirm": "Remove administrator rights from {email}?",
   "admin.bootstrapNote": "The first administrator is set by listing the email in the server setting APP_ADMIN_EMAILS and restarting. You cannot remove your own administrator role.",
 
+  // Run parameters (config_json)
+  "config.key": "Key",
+  "config.value": "Value",
+  "detail.config.title": "Run parameters",
+  "detail.config.sub": "Settings the collector recorded with this run. To compare fairly you also need to see how these differed.",
+  "detail.config.empty": "No parameters were recorded for this run.",
+  "detail.config.invalid": "Could not read this as JSON, so the raw text is shown.",
+  "compare.config.title": "Run parameter differences",
+  "compare.config.sub": "Condition match answers \"was this the same environment?\"; this table answers \"what settings produced each policy?\" — it separates environment from settings as a cause of the performance gap.",
+  "compare.config.summary": "{diff} of {total} parameters differ",
+  "compare.config.onlyDiff": "Only differing parameters",
+  "compare.config.allSame": "All parameters are identical.",
+  "compare.config.none": "Neither run has recorded parameters.",
+  "compare.config.missing": "not recorded",
+  "compare.config.different": "✕ Different",
+
   // Table headers (shared)
   "table.name": "Experiment",
   "table.kind": "Kind",

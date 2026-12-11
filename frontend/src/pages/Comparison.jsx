@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeftRight, Info, AlertTriangle, X, Play, Layers, PieChart as PieIcon, Film, CheckCircle2, Radar as RadarIcon, ScatterChart as ScatterIcon } from "lucide-react";
+import { ArrowLeftRight, Info, AlertTriangle, X, Play, Layers, PieChart as PieIcon, Film, CheckCircle2, Radar as RadarIcon, ScatterChart as ScatterIcon, SlidersHorizontal } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
@@ -11,6 +11,7 @@ import { listRuns, compareRuns, getRunSummary } from "../api/runs";
 import { attachmentFileUrl, listEpisodes } from "../api/episodes";
 import { ApiError } from "../api/client";
 import { useI18n } from "../i18n";
+import { diffConfigs, formatConfigValue } from "../utils/config";
 
 // 조건 항목 이름은 i18n 사전(field.*)에서 가져온다.
 const CONDITION_FIELDS = ["evalSet", "initialPose", "envVersion", "seed"];
@@ -389,6 +390,16 @@ export default function Comparison() {
         </>
       )}
 
+      {result && (
+        <ConfigDiff
+          key={`config-${result.runA.id}-${result.runB.id}`}
+          nameA={result.runA.name}
+          nameB={result.runB.name}
+          configA={runs.find((r) => r.id === result.runA.id)?.configJson}
+          configB={runs.find((r) => r.id === result.runB.id)?.configJson}
+        />
+      )}
+
       {matrixMethods.length > 0 && (
         <div className="card mt-[18px]">
           <div className="card-title-group mb-1">
@@ -473,6 +484,78 @@ function EpisodeOutcomeChanges({ result, episodeLists }) {
                           aria-label={t("compare.outcome.watchAria", { no: a.episodeNo })}
                         >{t("compare.outcome.watch")}</Link>
                       ) : <span className="text-muted">{t("compare.outcome.noVideo")}</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * 두 실행의 실행 파라미터(config) 차이.
+ *
+ * 조건 일치 여부(평가 세트·초기 자세·환경 버전·시드)는 "같은 환경에서 비교했는가"를 보는 것이고,
+ * 여기서는 "정책을 만든 설정이 무엇이 달랐는가"를 본다 — 성능 차이의 원인을 환경과 설정으로
+ * 분리해서 보려면 둘 다 필요하다.
+ */
+function ConfigDiff({ nameA, nameB, configA, configB }) {
+  const [onlyDiff, setOnlyDiff] = useState(true);
+  const { t } = useI18n();
+  const { rows, diffCount } = diffConfigs(configA, configB);
+  const shown = onlyDiff ? rows.filter((row) => !row.same) : rows;
+
+  return (
+    <section className="card mt-[18px]" aria-labelledby="config-diff-title">
+      <div className="card-title-group mb-1">
+        <SlidersHorizontal size={15} />
+        <span id="config-diff-title" className="card-title">{t("compare.config.title")}</span>
+      </div>
+      <p className="card-sub mb-2.5">{t("compare.config.sub")}</p>
+
+      {rows.length === 0 ? (
+        <p className="empty-note"><Info size={14} />{t("compare.config.none")}</p>
+      ) : (
+        <>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <span>{t("compare.config.summary", { total: rows.length, diff: diffCount })}</span>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} />
+              {t("compare.config.onlyDiff")}
+            </label>
+          </div>
+          {shown.length === 0 ? (
+            <p className="empty-note"><Info size={14} />{t("compare.config.allSame")}</p>
+          ) : (
+            <div className="scroll-x">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t("config.key")}</th>
+                    <th>{nameA}</th>
+                    <th>{nameB}</th>
+                    <th>{t("compare.cond.col.match")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row) => (
+                    <tr key={row.key}>
+                      <td className="font-mono text-[12px]">{row.key}</td>
+                      <td className={row.same ? "" : "font-semibold text-accent-strong"}>
+                        {formatConfigValue(row.a, t("compare.config.missing"))}
+                      </td>
+                      <td className={row.same ? "" : "font-semibold text-info"}>
+                        {formatConfigValue(row.b, t("compare.config.missing"))}
+                      </td>
+                      <td>
+                        <span className={`rounded-[5px] px-2 py-[3px] text-[11.5px] font-bold ${row.same ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+                          {row.same ? t("compare.cond.match") : t("compare.config.different")}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -37,6 +37,10 @@ dependencies {
 	testImplementation 'org.springframework.restdocs:spring-restdocs-mockmvc'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// 테스트가 실제 PostgreSQL 서버에 의존하지 않도록 임시 서버를 직접 띄운다 (Docker 불필요).
+	// 바이너리 버전은 BOM으로 고정해서 오프라인 빌드에서도 같은 PostgreSQL을 쓴다.
+	testImplementation 'io.zonky.test:embedded-postgres:2.1.0'
+	testImplementation enforcedPlatform('io.zonky.test.postgres:embedded-postgres-binaries-bom:14.15.0')
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	implementation 'org.postgresql:postgresql'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'

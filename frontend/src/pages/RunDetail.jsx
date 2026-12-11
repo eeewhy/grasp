@@ -17,6 +17,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   LineChart,
@@ -44,6 +45,7 @@ import {
 } from "../api/episodes";
 import { ApiError } from "../api/client";
 import { useI18n } from "../i18n";
+import { parseConfig, formatConfigValue } from "../utils/config";
 
 const TABS = [
   { key: "overview", labelKey: "detail.tab.overview", icon: Info },
@@ -360,6 +362,16 @@ export default function RunDetail() {
               <div className="empty-note"><Info size={14} />{t("detail.noEpisodes")}</div>
             )}
           </div>
+
+          {/* 실행 파라미터: DB의 config_json을 그대로 펴서 보여준다 (수집기가 보낸 값) */}
+          <div className="card max-[1100px]:col-span-1 col-span-2">
+            <div className="card-title-group mb-1">
+              <SlidersHorizontal size={15} />
+              <span className="card-title">{t("detail.config.title")}</span>
+            </div>
+            <p className="card-sub mb-2.5">{t("detail.config.sub")}</p>
+            <RunConfig configJson={run.configJson} />
+          </div>
         </div>
       )}
 
@@ -549,5 +561,43 @@ export default function RunDetail() {
         </div>
       )}
     </Layout>
+  );
+}
+
+/** 실행 파라미터 표. 기록이 없으면 안내, JSON이 아니면 원문을 보여준다. */
+function RunConfig({ configJson }) {
+  const { t } = useI18n();
+  const { entries, raw, invalid } = parseConfig(configJson);
+
+  if (!raw) {
+    return <div className="empty-note"><Info size={14} />{t("detail.config.empty")}</div>;
+  }
+  if (invalid) {
+    return (
+      <>
+        <div className="empty-note mb-2"><Info size={14} />{t("detail.config.invalid")}</div>
+        <pre className="overflow-x-auto rounded-lg border border-border bg-elevated-2 p-3 font-mono text-[11.5px] text-muted">{raw}</pre>
+      </>
+    );
+  }
+  return (
+    <div className="scroll-x">
+      <table>
+        <thead>
+          <tr>
+            <th>{t("config.key")}</th>
+            <th>{t("config.value")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map(([key, value]) => (
+            <tr key={key}>
+              <td className="font-mono text-[12px]">{key}</td>
+              <td className="font-semibold">{formatConfigValue(value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
