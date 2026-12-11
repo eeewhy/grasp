@@ -4,11 +4,14 @@ import { Search, Plus, Play, BarChart3, Archive, ArchiveRestore, Info, FlaskConi
 import Layout from "../components/Layout";
 import Badge from "../components/Badge";
 import { listRunsPage, createRun, setRunArchived, getRunSummary, runsCsvUrl } from "../api/runs";
+import { listModels } from "../api/models";
 import { ApiError } from "../api/client";
 import { useI18n } from "../i18n";
 
 const PAGE_SIZE = 10;
 
+// 백엔드(RunCreateRequest)가 받는 필드 전부. codeVersion·modelId·config는
+// 재현성과 계보(모델↔실험)를 위해 기록하는 값이고, 비워 두면 보내지 않는다.
 const EMPTY_FORM = {
   name: "",
   kind: "EVAL",
@@ -17,6 +20,9 @@ const EMPTY_FORM = {
   evalSet: "",
   initialPose: "",
   envVersion: "",
+  codeVersion: "",
+  modelId: "",
+  config: "",
   description: "",
 };
 
@@ -38,6 +44,7 @@ export default function RunList() {
   const { t, lang } = useI18n();
 
   const [showForm, setShowForm] = useState(false);
+  const [models, setModels] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -79,6 +86,13 @@ export default function RunList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kindFilter, showArchived, searchTerm, page]);
 
+  // 실험에 연결할 수 있는 모델 목록 (등록 폼의 선택 상자)
+  useEffect(() => {
+    listModels()
+      .then(setModels)
+      .catch(() => setModels([]));   // 모델을 못 불러와도 실험 등록은 가능해야 한다
+  }, []);
+
   // 검색 입력 디바운스 (300ms)
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchTerm(query.trim()), 300);
@@ -106,11 +120,30 @@ export default function RunList() {
   async function handleCreate(e) {
     e.preventDefault();
     setFormError("");
+
+    // 파라미터는 JSON 객체로 보내야 한다. 형식이 틀리면 요청 전에 알려준다.
+    let config;
+    if (form.config.trim()) {
+      try {
+        config = JSON.parse(form.config);
+      } catch {
+        setFormError(t("runs.form.configInvalid"));
+        return;
+      }
+      if (config === null || typeof config !== "object" || Array.isArray(config)) {
+        setFormError(t("runs.form.configNotObject"));
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       const created = await createRun({
         ...form,
         seed: Number(form.seed),
+        codeVersion: form.codeVersion.trim() || undefined,
+        modelId: form.modelId ? Number(form.modelId) : undefined,
+        config,
       });
       setShowForm(false);
       setForm(EMPTY_FORM);
@@ -162,7 +195,32 @@ export default function RunList() {
             <LabeledInput label={t("runs.form.evalSet")} required value={form.evalSet} onChange={(v) => setForm({ ...form, evalSet: v })} />
             <LabeledInput label={t("runs.form.initialPose")} required value={form.initialPose} onChange={(v) => setForm({ ...form, initialPose: v })} />
             <LabeledInput label={t("runs.form.envVersion")} required value={form.envVersion} onChange={(v) => setForm({ ...form, envVersion: v })} />
+            <LabeledInput label={t("runs.form.codeVersion")} value={form.codeVersion} onChange={(v) => setForm({ ...form, codeVersion: v })} placeholder="예: 49d7591" />
+            <label className="text-[12.5px] text-muted">
+              {t("runs.form.model")}
+              <select
+                className="mt-1 block w-full rounded-lg border border-border bg-elevated-2 px-3 py-2 text-[13px] text-text outline-none"
+                value={form.modelId}
+                onChange={(e) => setForm({ ...form, modelId: e.target.value })}
+              >
+                <option value="">{t("models.none")}</option>
+                {models.map((m) => (
+                  <option key={m.id} value={m.id}>{m.originalName}{m.version ? ` (${m.version})` : ""}</option>
+                ))}
+              </select>
+            </label>
             <LabeledInput label={t("runs.form.description")} value={form.description} onChange={(v) => setForm({ ...form, description: v })} />
+            <label className="col-span-3 text-[12.5px] text-muted max-[860px]:col-span-1">
+              {t("runs.form.config")}
+              <textarea
+                className="mt-1 block w-full rounded-lg border border-border bg-elevated-2 px-3 py-2 font-mono text-[12.5px] text-text outline-none"
+                rows={3}
+                value={form.config}
+                onChange={(e) => setForm({ ...form, config: e.target.value })}
+                placeholder={'{"fixedTimestep": 0.02, "liftM": 0.025}'}
+              />
+              <span className="mt-1 block text-[11.5px] text-faint">{t("runs.form.configHint")}</span>
+            </label>
           </div>
           {formError && <div className="mt-2 text-xs text-danger">{formError}</div>}
           <button type="submit" className="btn-primary mt-4" disabled={submitting}>
@@ -362,7 +420,7 @@ export default function RunList() {
   );
 }
 
-function LabeledInput({ label, value, onChange, type = "text", required }) {
+function LabeledInput({ label, value, onChange, type = "text", required, placeholder }) {
   return (
     <label className="text-[12.5px] text-muted">
       {label}
@@ -372,6 +430,7 @@ function LabeledInput({ label, value, onChange, type = "text", required }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
+        placeholder={placeholder}
       />
     </label>
   );

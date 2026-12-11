@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeftRight, Info, AlertTriangle, X, Play, Layers, PieChart as PieIcon, Film, CheckCircle2, Radar as RadarIcon, ScatterChart as ScatterIcon, SlidersHorizontal } from "lucide-react";
+import { ArrowLeftRight, Info, AlertTriangle, X, Play, Layers, PieChart as PieIcon, Film, CheckCircle2, Radar as RadarIcon, ScatterChart as ScatterIcon, SlidersHorizontal, Printer } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
@@ -174,10 +174,34 @@ export default function Comparison() {
 
   return (
     <Layout crumbs={[t("dash.crumb.overview"), t("nav.compare")]}>
-      <h1 className="page-title">{t("compare.title")}</h1>
-      <p className="page-subtitle">{t("compare.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="page-title">{t("compare.title")}</h1>
+          <p className="page-subtitle">{t("compare.subtitle")}</p>
+        </div>
+        {result && (
+          // 브라우저 인쇄 대화상자에서 "PDF로 저장"을 고르면 그대로 리포트가 된다.
+          <button className="icon-btn no-print" onClick={() => window.print()}>
+            <Printer size={14} /> {t("compare.print")}
+          </button>
+        )}
+      </div>
 
-      <div className="mb-4 flex items-center gap-3.5 max-[1100px]:flex-wrap">
+      {/* 인쇄에서만 보이는 리포트 머리글 — 화면에는 나오지 않는다 */}
+      {result && (
+        <div className="print-only mb-4 border-b border-border pb-3">
+          <div className="text-[17px] font-bold">{t("compare.report.title")}</div>
+          <div className="mt-1 text-[12.5px] text-muted">
+            {t("compare.report.runs", { a: result.runA.name, b: result.runB.name })}
+          </div>
+          <div className="text-[12.5px] text-muted">
+            {t("compare.report.generated", { when: new Date().toLocaleString() })}
+            {conditionScore !== null && ` · ${t("compare.cond.score", { score: conditionScore })}`}
+          </div>
+        </div>
+      )}
+
+      <div className="no-print mb-4 flex items-center gap-3.5 max-[1100px]:flex-wrap">
         <div className="flex flex-1 items-center gap-2.5 rounded-[9px] border border-border bg-elevated px-3.5 py-2.5">
           <span className="whitespace-nowrap rounded-[5px] bg-accent/10 px-2 py-[3px] text-[11px] font-bold text-accent-strong">{t("compare.runA")}</span>
           <select className="flex-1 border-none bg-transparent text-sm text-text outline-none" value={runAId} aria-label={t("compare.runA")} onChange={(e) => setRunAId(e.target.value)}>
@@ -208,7 +232,7 @@ export default function Comparison() {
           <span className="flex-1">
             {t("compare.mismatchWarn", { fields: result.mismatches.map((m) => fieldLabel(m.field)).join(", ") })}
           </span>
-          <button className="flex cursor-pointer border-none bg-transparent text-warning" title={t("compare.dismiss")} aria-label={t("compare.dismiss")} onClick={() => setShowWarning(false)}><X size={15} /></button>
+          <button className="no-print flex cursor-pointer border-none bg-transparent text-warning" title={t("compare.dismiss")} aria-label={t("compare.dismiss")} onClick={() => setShowWarning(false)}><X size={15} /></button>
         </div>
       )}
 
@@ -460,7 +484,7 @@ function EpisodeOutcomeChanges({ result, episodeLists }) {
           <p className="card-sub mb-2">{t("compare.outcome.sub")}</p>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span>{t("compare.outcome.counts", { pairs: pairs.length, changed: changed.length, unmatched })}</span>
-            <label className="flex items-center gap-2">
+            <label className="no-print flex items-center gap-2">
               <input type="checkbox" checked={onlyChanged} onChange={(event) => setOnlyChanged(event.target.checked)} />
               {t("compare.outcome.onlyChanged")}
             </label>
@@ -523,7 +547,7 @@ function ConfigDiff({ nameA, nameB, configA, configB }) {
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span>{t("compare.config.summary", { total: rows.length, diff: diffCount })}</span>
-            <label className="flex items-center gap-2">
+            <label className="no-print flex items-center gap-2">
               <input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} />
               {t("compare.config.onlyDiff")}
             </label>

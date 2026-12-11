@@ -369,6 +369,18 @@ export default {
   "compare.config.missing": "not recorded",
   "compare.config.different": "✕ Different",
 
+  // Printable report / reproducibility inputs
+  "compare.print": "Print report",
+  "compare.report.title": "GraspLab run comparison report",
+  "compare.report.runs": "Run A: {a}  ·  Run B: {b}",
+  "compare.report.generated": "Generated {when}",
+  "runs.form.codeVersion": "Code version (optional)",
+  "runs.form.model": "Model used (optional)",
+  "runs.form.config": "Run parameters (JSON, optional)",
+  "runs.form.configHint": "e.g. {\"fixedTimestep\": 0.02, \"liftM\": 0.025} — shown as parameter differences on the comparison screen.",
+  "runs.form.configInvalid": "The run parameters are not valid JSON.",
+  "runs.form.configNotObject": "The run parameters must be a { } object.",
+
   // Table headers (shared)
   "table.name": "Experiment",
   "table.kind": "Kind",

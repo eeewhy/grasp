@@ -370,6 +370,18 @@ export default {
   "compare.config.missing": "기록 없음",
   "compare.config.different": "✕ 다름",
 
+  // 리포트 인쇄 / 재현성 입력
+  "compare.print": "리포트 인쇄",
+  "compare.report.title": "GraspLab 실행 비교 리포트",
+  "compare.report.runs": "실행 A: {a}  ·  실행 B: {b}",
+  "compare.report.generated": "생성 {when}",
+  "runs.form.codeVersion": "코드 버전 (선택)",
+  "runs.form.model": "사용한 모델 (선택)",
+  "runs.form.config": "실행 파라미터 (JSON, 선택)",
+  "runs.form.configHint": "예: {\"fixedTimestep\": 0.02, \"liftM\": 0.025} — 비교 화면에서 두 실행의 파라미터 차이로 보입니다.",
+  "runs.form.configInvalid": "실행 파라미터가 올바른 JSON이 아닙니다.",
+  "runs.form.configNotObject": "실행 파라미터는 { } 형태의 객체여야 합니다.",
+
   // 표 머리글 (여러 화면 공용)
   "table.name": "실험명",
   "table.kind": "종류",

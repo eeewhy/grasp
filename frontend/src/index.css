@@ -106,3 +106,75 @@
     @apply overflow-x-auto;
   }
 }
+
+/*
+ * 인쇄 / PDF 저장용 스타일.
+ *
+ * 비교 결과를 그대로 문서로 남길 수 있게, 화면 전용 요소(사이드바·상단바·버튼·필터)를
+ * 숨기고 카드가 페이지 중간에서 잘리지 않게 한다. 색 토큰은 이미 밝은 값이라 그대로 쓴다.
+ * 화면에서는 .print-only가 숨고, 인쇄에서는 .no-print가 숨는다.
+ */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    background: #ffffff;
+  }
+
+  /* 화면 전용: 좌측 메뉴, 상단바, 조작 버튼, 필터 줄 */
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  /* 본문을 종이 폭에 맞춘다 (화면용 최대 폭·여백 제거) */
+  .print-body {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  /* 카드가 페이지 경계에서 쪼개지지 않게 */
+  .card,
+  section.card,
+  table,
+  figure {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .card {
+    border-color: #c9ccd6 !important;
+  }
+
+  /* 표가 길면 머리글을 각 페이지에 반복 */
+  thead {
+    display: table-header-group;
+  }
+
+  /* 가로 스크롤 영역은 인쇄에서 전체를 펼친다 */
+  .scroll-x,
+  .max-h-\[320px\] {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
