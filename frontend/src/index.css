@@ -174,6 +174,21 @@
     max-height: none !important;
   }
 
+  /* Recharts는 화면 폭을 재서 SVG에 픽셀 폭을 박아둔다. 인쇄 시에는 종이 폭이
+     더 좁아 오른쪽이 잘리므로, viewBox를 살려 종이 폭에 맞게 축소한다. */
+  .recharts-responsive-container,
+  .recharts-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .recharts-wrapper svg {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
   a {
     text-decoration: none;
   }
