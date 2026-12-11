@@ -3,6 +3,8 @@ package com.example.grasp.repository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,13 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     List<Episode> findByRunIdOrderByEpisodeNo(Long runId);
     List<Episode> findByRunIdAndSuccessOrderByEpisodeNo(Long runId, boolean success);
     Optional<Episode> findByRunIdAndEpisodeNo(Long runId, Integer episodeNo);
+
+    // 회차 목록 페이징. 필터 조합마다 파생 쿼리를 따로 둬서 null 파라미터 없이 처리한다.
+    Page<Episode> findByRunId(Long runId, Pageable pageable);
+    Page<Episode> findByRunIdAndSuccess(Long runId, boolean success, Pageable pageable);
+    Page<Episode> findByRunIdAndFailureType(Long runId, FailureType failureType, Pageable pageable);
+    Page<Episode> findByRunIdAndSuccessAndFailureType(Long runId, boolean success, FailureType failureType,
+                                                      Pageable pageable);
 
     /** 실패 회차 중 첫 번째 영상 (비교 화면의 대표 영상) */
     Optional<Episode> findFirstByRunIdAndSuccessFalseAndVideoIsNotNullOrderByEpisodeNo(Long runId);
@@ -56,6 +65,15 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
          + "where e.run.id in :runIds and e.success = false and e.failureType is not null "
          + "group by e.run.id, e.failureType")
     List<BatchFailureCountRow> countFailuresBatch(@Param("runIds") Collection<Long> runIds);
+
+    /** 관리자 화면: 회원별 회차 수 */
+    @Query("select e.run.owner.id as ownerId, count(e) as count from Episode e group by e.run.owner.id")
+    List<OwnerCountRow> countGroupByOwner();
+
+    interface OwnerCountRow {
+        Long getOwnerId();
+        Long getCount();
+    }
 
     interface SummaryRow {
         Long getTotal();

@@ -15,6 +15,8 @@ import {
   Trash2,
   Plus,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   LineChart,
@@ -38,17 +40,22 @@ import {
   linkVideo,
   uploadAttachment,
   deleteAttachment,
+  episodesCsvUrl,
 } from "../api/episodes";
 import { ApiError } from "../api/client";
+import { useI18n } from "../i18n";
 
 const TABS = [
-  { key: "overview", label: "개요", icon: Info },
-  { key: "episodes", label: "회차 기록", icon: Layers },
-  { key: "attachments", label: "첨부파일", icon: Paperclip },
+  { key: "overview", labelKey: "detail.tab.overview", icon: Info },
+  { key: "episodes", labelKey: "detail.tab.episodes", icon: Layers },
+  { key: "attachments", labelKey: "detail.tab.attachments", icon: Paperclip },
 ];
 
+const EPISODE_PAGE_SIZE = 25;
+
 const FAIL_COLORS = ["var(--color-accent)", "var(--color-info)", "var(--color-muted-blue)"];
-const FAIL_LABEL = { COLLISION: "충돌 (Collision)", DROP: "낙하 (Drop)", TIMEOUT: "시간 초과 (Timeout)" };
+// 실패 유형 이름도 번역한다 (키: fail.COLLISION 등). 모르는 값이면 코드 값을 그대로 보여준다.
+const FAIL_TYPES = ["COLLISION", "DROP", "TIMEOUT"];
 
 // Tailwind: className은 전부 Tailwind 유틸리티. "card", "btn-ghost", "page-title" 같은 단어형 클래스는
 // 순수 CSS가 아니라 src/index.css의 @layer components에서 @apply로 정의한 Tailwind 조합임.
@@ -56,6 +63,7 @@ export default function RunDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
+  const { t, lang } = useI18n();
 
   const [run, setRun] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -63,6 +71,7 @@ export default function RunDetail() {
   const [attachments, setAttachments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
@@ -77,6 +86,12 @@ export default function RunDetail() {
 
   const [linkingNo, setLinkingNo] = useState(null);
   const [linkAttachmentId, setLinkAttachmentId] = useState("");
+
+  // 회차 표는 서버 페이징으로 받는다. 보상 추이 차트는 전체 흐름을 봐야 해서 전체를 따로 받는다.
+  const [episodePage, setEpisodePage] = useState({ items: [], total: 0, totalPages: 1 });
+  const [epPage, setEpPage] = useState(0);
+
+  const failLabel = (code) => (FAIL_TYPES.includes(code) ? t(`fail.${code}`) : code);
 
   async function reload() {
     const [runRes, summaryRes, episodesRes, attachmentsRes] = await Promise.all([
@@ -94,16 +109,41 @@ export default function RunDetail() {
   useEffect(() => {
     setLoading(true);
     setError("");
+    setEpPage(0);
     reload()
-      .catch(() => setError("실험 상세 정보를 불러오지 못했습니다."))
+      .catch(() => setError(t("detail.loadError")))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // 표에 보여줄 회차 한 페이지
+  useEffect(() => {
+    let active = true;
+    listEpisodes(id, { page: epPage, size: EPISODE_PAGE_SIZE })
+      .then((res) => {
+        if (!active) return;
+        setEpisodePage({
+          items: res.items,
+          total: res.total,
+          totalPages: res.totalPages ?? 1,
+        });
+      })
+      .catch(() => {
+        if (active) setActionError(t("detail.episodePageError"));
+      });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, epPage, episodes.length]);
+
   async function handleArchive() {
-    if (!window.confirm("이 실험을 보관(아카이브)하시겠습니까?")) return;
-    await archiveRun(id);
-    navigate("/runs");
+    if (!window.confirm(t("runs.archiveConfirm"))) return;
+    setActionError("");
+    try {
+      await archiveRun(id);
+      navigate("/runs");
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : t("runs.archiveError"));
+    }
   }
 
   function startEdit() {
@@ -115,10 +155,13 @@ export default function RunDetail() {
   async function handleSaveEdit(e) {
     e.preventDefault();
     setSavingEdit(true);
+    setActionError("");
     try {
       const updated = await updateRun(id, { name: editName, description: editDescription });
       setRun(updated);
       setEditing(false);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : t("detail.saveError"));
     } finally {
       setSavingEdit(false);
     }
@@ -128,7 +171,7 @@ export default function RunDetail() {
     e.preventDefault();
     const file = fileRef.current?.files?.[0];
     if (!file) {
-      setUploadError("업로드할 파일을 선택하세요.");
+      setUploadError(t("models.pickFile"));
       return;
     }
     setUploading(true);
@@ -139,59 +182,71 @@ export default function RunDetail() {
       if (fileRef.current) fileRef.current.value = "";
       await reload();
     } catch (err) {
-      setUploadError(err instanceof ApiError ? err.message : "업로드에 실패했습니다.");
+      setUploadError(err instanceof ApiError ? err.message : t("models.uploadError"));
     } finally {
       setUploading(false);
     }
   }
 
   async function handleDeleteAttachment(attachmentId) {
-    if (!window.confirm("이 첨부파일을 삭제하시겠습니까?")) return;
-    await deleteAttachment(attachmentId);
-    await reload();
+    if (!window.confirm(t("detail.attach.deleteConfirm"))) return;
+    setActionError("");
+    try {
+      await deleteAttachment(attachmentId);
+      await reload();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : t("detail.attach.deleteError"));
+    }
   }
 
   async function handleLinkVideo(episodeNo) {
     if (!linkAttachmentId) return;
-    await linkVideo(id, episodeNo, Number(linkAttachmentId));
-    setLinkingNo(null);
-    setLinkAttachmentId("");
-    await reload();
+    setActionError("");
+    try {
+      await linkVideo(id, episodeNo, Number(linkAttachmentId));
+      setLinkingNo(null);
+      setLinkAttachmentId("");
+      await reload();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : t("detail.linkError"));
+    }
   }
 
-  if (loading) return <Layout crumbs={["실험 목록", id]}><div className="empty-note"><Info size={14} />불러오는 중...</div></Layout>;
-  if (error || !run) return <Layout crumbs={["실험 목록", id]}><div className="empty-note"><Info size={14} />{error || "실험을 찾을 수 없습니다."}</div></Layout>;
+  if (loading) return <Layout crumbs={[t("nav.runs"), id]}><div className="empty-note"><Info size={14} />{t("common.loading")}</div></Layout>;
+  if (error || !run) return <Layout crumbs={[t("nav.runs"), id]}><div className="empty-note"><Info size={14} />{error || t("detail.notFound")}</div></Layout>;
 
   const failureEntries = summary ? Object.entries(summary.failureCounts) : [];
   const chartData = episodes.map((e) => ({ episodeNo: e.episodeNo, reward: e.rewardSum }));
   const videoAttachments = attachments.filter((a) => a.kind === "VIDEO");
 
   return (
-    <Layout crumbs={["실험 목록", run.name]}>
+    <Layout crumbs={[t("nav.runs"), run.name]}>
       <div className="flex items-start justify-between">
         <div>
           <h1 className="page-title flex items-center gap-2.5">
-            실험 상세: {run.name}
+            {t("detail.title", { name: run.name })}
             <Badge kind={run.kind} />
             <Badge kind={run.method} />
             <Badge kind={run.source} />
           </h1>
-          <p className="page-subtitle">로봇팔 파지 정책의 학습 및 평가 실험 상세 정보를 확인합니다.</p>
+          <p className="page-subtitle">{t("detail.subtitle")}</p>
         </div>
         <div className="flex gap-2">
-          <button className="btn-ghost" onClick={startEdit}><Edit3 size={14} /> 수정</button>
-          <button className="btn-ghost" onClick={handleArchive}><Archive size={14} /> 보관</button>
+          <button className="btn-ghost" onClick={startEdit}><Edit3 size={14} /> {t("detail.edit")}</button>
+          <button className="btn-ghost" onClick={handleArchive}><Archive size={14} /> {t("runs.archive")}</button>
         </div>
       </div>
+
+      {actionError && <div className="empty-note mb-4"><Info size={14} />{actionError}</div>}
 
       {editing && (
         <form className="card mb-4" onSubmit={handleSaveEdit}>
           <div className="card-title-group mb-3">
             <Edit3 size={15} />
-            <span className="card-title">실험 이름·설명 수정</span>
+            <span className="card-title">{t("detail.editTitle")}</span>
           </div>
           <label className="block text-[12.5px] text-muted">
-            이름
+            {t("detail.field.name")}
             <input
               className="mt-1 block w-full rounded-lg border border-border bg-elevated-2 px-3 py-2 text-[13px] text-text outline-none"
               value={editName}
@@ -200,7 +255,7 @@ export default function RunDetail() {
             />
           </label>
           <label className="mt-3 block text-[12.5px] text-muted">
-            설명
+            {t("runs.form.description")}
             <input
               className="mt-1 block w-full rounded-lg border border-border bg-elevated-2 px-3 py-2 text-[13px] text-text outline-none"
               value={editDescription}
@@ -208,23 +263,23 @@ export default function RunDetail() {
             />
           </label>
           <div className="mt-3 flex gap-2">
-            <button type="submit" className="btn-primary" disabled={savingEdit}>{savingEdit ? "저장 중..." : "저장"}</button>
-            <button type="button" className="btn-ghost" onClick={() => setEditing(false)}>취소</button>
+            <button type="submit" className="btn-primary" disabled={savingEdit}>{savingEdit ? t("detail.saving") : t("models.save")}</button>
+            <button type="button" className="btn-ghost" onClick={() => setEditing(false)}>{t("runs.cancel")}</button>
           </div>
         </form>
       )}
 
       <div className="mb-1 flex gap-1 border-b border-border">
-        {TABS.map((t) => (
+        {TABS.map((item) => (
           <button
-            key={t.key}
+            key={item.key}
             className={
               "-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 bg-transparent px-3.5 py-2.5 text-[13.5px] " +
-              (tab === t.key ? "border-accent-strong font-semibold text-accent-strong" : "border-transparent text-muted")
+              (tab === item.key ? "border-accent-strong font-semibold text-accent-strong" : "border-transparent text-muted")
             }
-            onClick={() => setTab(t.key)}
+            onClick={() => setTab(item.key)}
           >
-            <t.icon size={14} /> {t.label}
+            <item.icon size={14} /> {t(item.labelKey)}
           </button>
         ))}
       </div>
@@ -234,18 +289,18 @@ export default function RunDetail() {
           <div className="card">
             <div className="card-title-group mb-3">
               <FlaskConical size={15} />
-              <span className="card-title">실험 정보</span>
+              <span className="card-title">{t("detail.info")}</span>
             </div>
             <table>
               <tbody>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">이름</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.name}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">설명</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.description || "—"}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">시드</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.seed}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">평가 세트</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.evalSet}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">초기 자세</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.initialPose}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">환경 버전</td><td className="px-1.5 py-2.5 text-[13px] align-top"><span className="rounded-[5px] border border-border bg-elevated-2 px-1.5 py-0.5 text-[11.5px]">{run.envVersion}</span></td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">코드 버전</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.codeVersion ? <span className="rounded-[5px] border border-border bg-elevated-2 px-1.5 py-0.5 text-[11.5px]">{run.codeVersion}</span> : "—"}</td></tr>
-                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">생성일</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.createdAt?.replace("T", " ").slice(0, 16)}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("detail.field.name")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.name}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("runs.form.description")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.description || "—"}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("table.seed")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.seed}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("table.evalSet")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.evalSet}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("detail.field.initialPose")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.initialPose}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("table.envVersion")}</td><td className="px-1.5 py-2.5 text-[13px] align-top"><span className="rounded-[5px] border border-border bg-elevated-2 px-1.5 py-0.5 text-[11.5px]">{run.envVersion}</span></td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("detail.field.codeVersion")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.codeVersion ? <span className="rounded-[5px] border border-border bg-elevated-2 px-1.5 py-0.5 text-[11.5px]">{run.codeVersion}</span> : "—"}</td></tr>
+                <tr><td className="w-[120px] px-1.5 py-2.5 text-[13px] align-top text-muted">{t("table.createdAt")}</td><td className="px-1.5 py-2.5 text-[13px] align-top">{run.createdAt?.replace("T", " ").slice(0, 16)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -253,20 +308,20 @@ export default function RunDetail() {
           <div className="card">
             <div className="card-title-group mb-3">
               <BarChart3 size={15} />
-              <span className="card-title">평가 요약</span>
+              <span className="card-title">{t("detail.evalSummary")}</span>
             </div>
             {summary && summary.totalEpisodes > 0 ? (
               <>
                 <div className="flex gap-6">
                   <div>
-                    <div className="mb-1 text-xs text-muted">성공률</div>
+                    <div className="mb-1 text-xs text-muted">{t("table.successRate")}</div>
                     <div className="text-[21px] font-bold">
                       {(summary.successRate * 100).toFixed(1)}% <span className="text-xs font-normal text-muted">({summary.successCount} / {summary.totalEpisodes})</span>
                     </div>
                   </div>
                   {summary.avgSteps != null && (
                     <div>
-                      <div className="mb-1 text-xs text-muted">평균 단계 수</div>
+                      <div className="mb-1 text-xs text-muted">{t("detail.avgSteps")}</div>
                       <div className="text-[21px] font-bold">{summary.avgSteps.toFixed(1)} <span className="text-xs font-normal text-muted">step</span></div>
                     </div>
                   )}
@@ -277,7 +332,7 @@ export default function RunDetail() {
                     <div className="relative mt-4 flex justify-center">
                       <ResponsiveContainer width={140} height={140}>
                         <PieChart>
-                          <Pie data={failureEntries.map(([k, v]) => ({ name: k, count: v }))} dataKey="count" innerRadius={44} outerRadius={65} paddingAngle={2} stroke="none">
+                          <Pie data={failureEntries.map(([k, v]) => ({ name: failLabel(k), count: v }))} dataKey="count" innerRadius={44} outerRadius={65} paddingAngle={2} stroke="none">
                             {failureEntries.map((_, i) => (
                               <Cell key={i} fill={FAIL_COLORS[i % FAIL_COLORS.length]} />
                             ))}
@@ -285,16 +340,16 @@ export default function RunDetail() {
                         </PieChart>
                       </ResponsiveContainer>
                       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
-                        <div className="text-lg font-bold">{summary.totalEpisodes}회</div>
-                        <div className="text-[11px] text-muted">평가</div>
+                        <div className="text-lg font-bold">{t("detail.episodeCount", { count: summary.totalEpisodes })}</div>
+                        <div className="text-[11px] text-muted">{t("detail.evalLabel")}</div>
                       </div>
                     </div>
                     <ul className="mt-3.5 flex flex-col gap-[9px] list-none p-0 text-[12.5px]">
                       {failureEntries.map(([k, v], i) => (
                         <li key={k} className="flex items-center gap-[7px]">
                           <span className="h-2 w-2 flex-shrink-0 rounded-[2px]" style={{ background: FAIL_COLORS[i % FAIL_COLORS.length] }} />
-                          <span className="flex-1 text-text">{FAIL_LABEL[k] || k}</span>
-                          <span className="font-bold">{v}회</span>
+                          <span className="flex-1 text-text">{failLabel(k)}</span>
+                          <span className="font-bold">{t("detail.episodeCount", { count: v })}</span>
                         </li>
                       ))}
                     </ul>
@@ -302,7 +357,7 @@ export default function RunDetail() {
                 )}
               </>
             ) : (
-              <div className="empty-note"><Info size={14} />아직 수집된 회차가 없습니다.</div>
+              <div className="empty-note"><Info size={14} />{t("detail.noEpisodes")}</div>
             )}
           </div>
         </div>
@@ -310,12 +365,19 @@ export default function RunDetail() {
 
       {tab === "episodes" && (
         <div className="card mt-4">
-          <div className="card-title-group mb-3">
-            <Layers size={15} />
-            <span className="card-title">회차 기록 (총 {episodes.length}개)</span>
+          <div className="card-header">
+            <div className="card-title-group">
+              <Layers size={15} />
+              <span className="card-title">{t("detail.episodesTitle", { count: episodePage.total || episodes.length })}</span>
+            </div>
+            {episodes.length > 0 && (
+              <a className="icon-btn" href={episodesCsvUrl(id, lang)}>
+                <Download size={14} /> {t("export.csv")}
+              </a>
+            )}
           </div>
           {episodes.length === 0 ? (
-            <div className="empty-note"><Info size={14} />아직 수집된 회차가 없습니다.</div>
+            <div className="empty-note"><Info size={14} />{t("detail.noEpisodes")}</div>
           ) : (
             <>
               <ResponsiveContainer width="100%" height={220}>
@@ -324,14 +386,14 @@ export default function RunDetail() {
                   <XAxis dataKey="episodeNo" tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
                   <YAxis tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
                   <Tooltip contentStyle={{ background: "var(--color-elevated-2)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }} />
-                  <Line type="monotone" dataKey="reward" stroke="var(--color-accent-strong)" dot={false} strokeWidth={2} name="회차별 보상 합계" />
+                  <Line type="monotone" dataKey="reward" stroke="var(--color-accent-strong)" dot={false} strokeWidth={2} name={t("detail.rewardSeries")} />
                 </LineChart>
               </ResponsiveContainer>
 
               {videoAttachments.length === 0 && (
                 <div className="empty-note mt-3">
                   <Info size={14} />
-                  실패 회차에 영상을 연결하려면 먼저 "첨부파일" 탭에서 영상(VIDEO)을 업로드하세요.
+                  {t("detail.videoHint")}
                 </div>
               )}
 
@@ -339,43 +401,44 @@ export default function RunDetail() {
                 <table>
                   <thead>
                     <tr>
-                      <th>회차</th>
-                      <th>성공 여부</th>
-                      <th>실패 유형</th>
-                      <th>보상 합계</th>
-                      <th>단계 수</th>
-                      <th>영상</th>
+                      <th>{t("detail.col.episode")}</th>
+                      <th>{t("detail.col.success")}</th>
+                      <th>{t("detail.col.failureType")}</th>
+                      <th>{t("detail.col.reward")}</th>
+                      <th>{t("detail.col.steps")}</th>
+                      <th>{t("detail.col.video")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {episodes.map((e) => (
+                    {episodePage.items.map((e) => (
                       <tr key={e.episodeNo}>
                         <td>#{String(e.episodeNo).padStart(3, "0")}</td>
-                        <td>{e.success ? <span className="text-success font-bold">✓ 성공</span> : <span className="text-danger font-bold">✕ 실패</span>}</td>
-                        <td>{e.failureType ? FAIL_LABEL[e.failureType] : "—"}</td>
+                        <td>{e.success ? <span className="text-success font-bold">{t("detail.success")}</span> : <span className="text-danger font-bold">{t("detail.failure")}</span>}</td>
+                        <td>{e.failureType ? failLabel(e.failureType) : "—"}</td>
                         <td>{e.rewardSum.toFixed(2)}</td>
                         <td>{e.steps}</td>
                         <td>
                           {e.videoUrl ? (
-                            <a className="icon-btn-plain" href={e.videoUrl} target="_blank" rel="noreferrer"><Play size={14} /></a>
+                            <a className="icon-btn-plain" href={e.videoUrl} target="_blank" rel="noreferrer" title={t("detail.playVideo")} aria-label={t("detail.playVideo")}><Play size={14} /></a>
                           ) : !e.success && videoAttachments.length > 0 ? (
                             linkingNo === e.episodeNo ? (
                               <div className="flex items-center gap-1">
                                 <select
                                   className="rounded-md border border-border bg-elevated-2 px-1.5 py-1 text-[11.5px] text-text"
                                   value={linkAttachmentId}
+                                  aria-label={t("detail.pickVideo")}
                                   onChange={(ev) => setLinkAttachmentId(ev.target.value)}
                                 >
-                                  <option value="">영상 선택</option>
+                                  <option value="">{t("detail.pickVideo")}</option>
                                   {videoAttachments.map((a) => (
                                     <option key={a.attachmentId} value={a.attachmentId}>{a.originalName}</option>
                                   ))}
                                 </select>
-                                <button type="button" className="icon-btn-plain" onClick={() => handleLinkVideo(e.episodeNo)}><Link2 size={14} /></button>
-                                <button type="button" className="icon-btn-plain" onClick={() => { setLinkingNo(null); setLinkAttachmentId(""); }}><X size={14} /></button>
+                                <button type="button" className="icon-btn-plain" title={t("detail.link")} aria-label={t("detail.link")} onClick={() => handleLinkVideo(e.episodeNo)}><Link2 size={14} /></button>
+                                <button type="button" className="icon-btn-plain" title={t("runs.cancel")} aria-label={t("runs.cancel")} onClick={() => { setLinkingNo(null); setLinkAttachmentId(""); }}><X size={14} /></button>
                               </div>
                             ) : (
-                              <button type="button" className="icon-btn" onClick={() => setLinkingNo(e.episodeNo)}><Link2 size={13} /> 연결</button>
+                              <button type="button" className="icon-btn" onClick={() => setLinkingNo(e.episodeNo)}><Link2 size={13} /> {t("detail.link")}</button>
                             )
                           ) : "—"}
                         </td>
@@ -384,6 +447,28 @@ export default function RunDetail() {
                   </tbody>
                 </table>
               </div>
+
+              {episodePage.totalPages > 1 && (
+                <nav className="mt-3 flex items-center justify-center gap-2 text-[12.5px]" aria-label={t("page.label")}>
+                  <button
+                    className="icon-btn"
+                    onClick={() => setEpPage((p) => Math.max(0, p - 1))}
+                    disabled={epPage === 0}
+                    aria-label={t("page.prev")}
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+                  <span className="text-muted">{t("page.of", { page: epPage + 1, total: episodePage.totalPages })}</span>
+                  <button
+                    className="icon-btn"
+                    onClick={() => setEpPage((p) => Math.min(episodePage.totalPages - 1, p + 1))}
+                    disabled={epPage >= episodePage.totalPages - 1}
+                    aria-label={t("page.next")}
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </nav>
+              )}
             </>
           )}
         </div>
@@ -394,21 +479,21 @@ export default function RunDetail() {
           <div className="card-header">
             <div className="card-title-group">
               <Paperclip size={15} />
-              <span className="card-title">첨부파일 (총 {attachments.length}개)</span>
+              <span className="card-title">{t("detail.attachTitle", { count: attachments.length })}</span>
             </div>
             <button className="icon-btn" onClick={() => setShowUpload((v) => !v)}>
-              {showUpload ? <X size={13} /> : <Plus size={13} />} {showUpload ? "취소" : "파일 추가"}
+              {showUpload ? <X size={13} /> : <Plus size={13} />} {showUpload ? t("runs.cancel") : t("detail.addFile")}
             </button>
           </div>
 
           {showUpload && (
             <form className="mb-3.5 flex items-end gap-2.5 rounded-lg border border-border bg-elevated-2 p-3" onSubmit={handleUpload}>
               <label className="text-[12.5px] text-muted">
-                파일
+                {t("models.file")}
                 <input ref={fileRef} type="file" className="mt-1 block text-[13px] text-text" required />
               </label>
               <label className="text-[12.5px] text-muted">
-                종류
+                {t("runs.form.kind")}
                 <select
                   className="mt-1 block rounded-lg border border-border bg-elevated px-3 py-2 text-[13px] text-text outline-none"
                   value={uploadKind}
@@ -419,13 +504,13 @@ export default function RunDetail() {
                   <option value="CONFIG">CONFIG</option>
                 </select>
               </label>
-              <button type="submit" className="btn-primary" disabled={uploading}>{uploading ? "업로드 중..." : "업로드"}</button>
+              <button type="submit" className="btn-primary" disabled={uploading}>{uploading ? t("models.uploading") : t("models.uploadSubmit")}</button>
               {uploadError && <span className="text-xs text-danger">{uploadError}</span>}
             </form>
           )}
 
           {attachments.length === 0 ? (
-            <div className="empty-note"><Info size={14} />첨부된 파일이 없습니다.</div>
+            <div className="empty-note"><Info size={14} />{t("detail.noAttachments")}</div>
           ) : (
             <ul className="flex flex-col gap-2 list-none p-0 m-0">
               {attachments.map((a) => (
@@ -438,10 +523,24 @@ export default function RunDetail() {
                     <div className="mt-px text-[11.5px] text-muted">{a.kind} · {(a.size / 1024).toFixed(1)} KB</div>
                   </div>
                   <div className="flex flex-shrink-0 gap-1.5">
-                    <a className="icon-btn-plain" href={attachmentFileUrl(a.attachmentId)} target="_blank" rel="noreferrer">
+                    <a
+                      className="icon-btn-plain"
+                      href={attachmentFileUrl(a.attachmentId)}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={a.kind === "VIDEO" ? t("detail.openVideo") : t("models.download")}
+                      aria-label={a.kind === "VIDEO" ? t("detail.openVideo") : t("models.download")}
+                    >
                       {a.kind === "VIDEO" ? <ExternalLink size={14} /> : <Download size={14} />}
                     </a>
-                    <button className="icon-btn-plain" onClick={() => handleDeleteAttachment(a.attachmentId)}><Trash2 size={14} /></button>
+                    <button
+                      className="icon-btn-plain"
+                      title={t("models.delete")}
+                      aria-label={t("models.delete")}
+                      onClick={() => handleDeleteAttachment(a.attachmentId)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </li>
               ))}

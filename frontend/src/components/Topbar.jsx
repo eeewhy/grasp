@@ -1,10 +1,14 @@
-import { Bell, ChevronDown, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { LANGS, useI18n } from "../i18n";
 
+// 동작하지 않는 장식용 컨트롤(알림 벨, 아바타 드롭다운, 고정 문구였던 "실시간 갱신")은 두지 않는다.
+// 자동 갱신은 실제로 폴링하는 대시보드 화면에서 직접 켜고 끈다.
 // Tailwind: className은 전부 Tailwind 유틸리티 클래스 (별도 .css 파일 없음).
 export default function Topbar({ crumbs = [] }) {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -13,7 +17,7 @@ export default function Topbar({ crumbs = [] }) {
   }
 
   return (
-    <header className="flex items-center justify-between border-b border-border px-7 py-4">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-7 py-4 max-[700px]:px-4">
       <div className="text-[13px] text-muted">
         {crumbs.map((c, i) => (
           <span key={i} className={i === crumbs.length - 1 ? "text-text" : ""}>
@@ -24,28 +28,45 @@ export default function Topbar({ crumbs = [] }) {
       </div>
 
       <div className="flex items-center gap-2.5">
-        <button className="inline-flex cursor-pointer items-center gap-[7px] rounded-full border border-border bg-elevated-2 px-[13px] py-[7px] text-[12.5px] text-text">
-          <span className="inline-block h-[7px] w-[7px] rounded-full bg-success" />
-          실시간 갱신 10초)
-          <ChevronDown size={14} />
-        </button>
-        <button className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-full border border-border bg-elevated-2 text-text">
-          <Bell size={16} />
-        </button>
+        {/* 다국어 전환: 화면 문구와 API 응답(Accept-Language) 언어를 같이 바꾼다. */}
+        <div
+          className="flex items-center gap-0.5 rounded-full border border-border bg-elevated-2 p-0.5"
+          role="group"
+          aria-label={t("common.language")}
+        >
+          {LANGS.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setLang(l.code)}
+              aria-pressed={lang === l.code}
+              title={l.label}
+              className={
+                "cursor-pointer rounded-full border-none px-2.5 py-[5px] text-[11.5px] font-bold " +
+                (lang === l.code ? "bg-accent text-white" : "bg-transparent text-muted")
+              }
+            >
+              {l.short}
+            </button>
+          ))}
+        </div>
+
         {user && (
-          <span className="text-[12.5px] text-muted">{user.email}</span>
+          <div className="flex items-center gap-2">
+            <span
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-accent text-[13px] font-bold text-white"
+              aria-hidden="true"
+            >
+              {user.email?.[0]?.toUpperCase() || "G"}
+            </span>
+            <span className="text-[12.5px] text-muted max-[700px]:hidden">{user.nickname || user.email}</span>
+          </div>
         )}
-        <button className="flex cursor-pointer items-center gap-1 border-none bg-transparent text-text">
-          <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-accent text-[13px] font-bold text-white">
-            {user?.email?.[0]?.toUpperCase() || "G"}
-          </span>
-          <ChevronDown size={14} />
-        </button>
         <button
           className="flex cursor-pointer items-center gap-1 rounded-full border border-border bg-elevated-2 px-3 py-[7px] text-[12.5px] text-text"
           onClick={handleLogout}
         >
-          <LogOut size={14} /> 로그아웃
+          <LogOut size={14} /> {t("top.logout")}
         </button>
       </div>
     </header>

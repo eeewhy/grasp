@@ -1,11 +1,18 @@
 import { apiFetch } from "./client";
 
-export function listEpisodes(runId, { success, failureType } = {}) {
+export function listEpisodes(runId, { success, failureType, page, size } = {}) {
   const params = new URLSearchParams();
   if (success !== undefined) params.set("success", String(success));
   if (failureType) params.set("failureType", failureType);
+  // page/size를 안 주면 서버가 전체를 돌려준다 (차트처럼 전체가 필요한 곳).
+  if (page !== undefined) params.set("page", String(page));
+  if (size !== undefined) params.set("size", String(size));
   const qs = params.toString();
   return apiFetch(`/runs/${runId}/episodes${qs ? `?${qs}` : ""}`);
+}
+
+export function episodesCsvUrl(runId, lang = "ko") {
+  return `/api/exports/runs/${runId}/episodes.csv?lang=${encodeURIComponent(lang)}`;
 }
 
 export function getEpisode(runId, episodeNo) {

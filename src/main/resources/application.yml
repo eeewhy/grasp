@@ -1,6 +1,12 @@
 spring:
   application:
     name: grasp
+  # 다국어 처리: Accept-Language에 따라 messages.properties(한국어, 기본) /
+  # messages_en.properties(영어)에서 오류·검증 문구를 찾는다. 지원하지 않는 언어가 오면 한국어.
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/grasp}
     driver-class-name: org.postgresql.Driver
@@ -25,6 +31,8 @@ spring:
       max-request-size: 210MB
 app:
   storage-dir: ./uploads
+  # 운영자로 올릴 계정(쉼표 구분). 기동할 때 이미 가입된 계정만 ADMIN으로 바꾼다.
+  admin-emails: ${APP_ADMIN_EMAILS:}
 logging:
   file:
     name: logs/app.log

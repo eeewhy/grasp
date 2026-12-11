@@ -2,12 +2,16 @@ package com.example.grasp.service;
 
 import java.util.List;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.grasp.domain.PolicyModel;
 import com.example.grasp.domain.Run;
 import com.example.grasp.domain.RunKind;
+import com.example.grasp.dto.PagedResult;
 import com.example.grasp.dto.run.RunCreateRequest;
 import com.example.grasp.dto.run.RunResponse;
 import com.example.grasp.dto.run.RunUpdateRequest;
@@ -43,14 +47,35 @@ public class RunService {
         return run;
     }
 
-    /** 내 실험 목록 (kind가 null이면 전체) */
+    /**
+     * 내 실험 목록 (kind/name이 null이면 전체).
+     *
+     * <p>page/size를 주면 그 페이지만, 안 주면 전체를 돌려준다. 어느 쪽이든 total에는
+     * 필터를 적용한 전체 건수가 담긴다. 이름 검색도 DB에서 처리한다 — 화면에서 현재
+     * 페이지만 걸러내면 "다음 페이지에 있는 실험"이 검색에서 빠지기 때문이다.
+     */
     @Transactional(readOnly = true)
-    public List<RunResponse> list(Long userId, boolean archived, RunKind kind) {
+    public PagedResult<RunResponse> list(Long userId, boolean archived, RunKind kind, String name,
+                                         Integer page, Integer size) {
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
-        return runRepository.findByOwnerIdAndArchived(userId, archived, sort).stream()
-                .filter(r -> kind == null || r.getKind() == kind)
-                .map(RunResponse::from)
-                .toList();
+        Pageable pageable = (page == null || size == null)
+                ? Pageable.unpaged(sort)
+                : PageRequest.of(page, size, sort);
+        String keyword = (name == null || name.isBlank()) ? null : name.trim();
+
+        Page<Run> runs;
+        if (kind == null && keyword == null) {
+            runs = runRepository.findByOwnerIdAndArchived(userId, archived, pageable);
+        } else if (keyword == null) {
+            runs = runRepository.findByOwnerIdAndArchivedAndKind(userId, archived, kind, pageable);
+        } else if (kind == null) {
+            runs = runRepository.findByOwnerIdAndArchivedAndNameContainingIgnoreCase(
+                    userId, archived, keyword, pageable);
+        } else {
+            runs = runRepository.findByOwnerIdAndArchivedAndKindAndNameContainingIgnoreCase(
+                    userId, archived, kind, keyword, pageable);
+        }
+        return new PagedResult<>(runs.map(RunResponse::from).getContent(), runs.getTotalElements());
     }
 
     /** 실험 등록 */
@@ -108,5 +133,19 @@ public class RunService {
         Run run = requireOwnedRun(runId, userId);
         run.archive();
         log.info("run archived runId={} userId={}", runId, userId);
+    }
+
+    /** 보관 상태를 지정한 값으로 바꾼다 (true=보관, false=복원). 같은 값을 다시 보내도 결과가 같다. */
+    @Transactional
+    @CacheEvict(cacheNames = "runSummary", key = "#runId")
+    public RunResponse setArchived(Long runId, boolean archived, Long userId) {
+        Run run = requireOwnedRun(runId, userId);
+        if (archived) {
+            run.archive();
+        } else {
+            run.restore();
+        }
+        log.info("run archived={} runId={} userId={}", archived, runId, userId);
+        return RunResponse.from(run);
     }
 }

@@ -4,6 +4,6 @@ import org.springframework.http.HttpStatus;
 
 public class ForbiddenException extends ApiException {
     public ForbiddenException(String code, Object id) {
-        super(HttpStatus.FORBIDDEN, code, code + ": " + id);
+        super(HttpStatus.FORBIDDEN, code, code + ": " + id, id);
     }
 }

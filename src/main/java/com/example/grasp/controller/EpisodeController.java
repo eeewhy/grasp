@@ -3,6 +3,7 @@ package com.example.grasp.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,11 +21,14 @@ import com.example.grasp.dto.episode.VideoLinkRequest;
 import com.example.grasp.security.AuthUser;
 import com.example.grasp.service.EpisodeService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/runs/{runId}/episodes")
 @RequiredArgsConstructor
+@Validated
 public class EpisodeController {
 
     private final EpisodeService episodeService;
@@ -40,14 +44,19 @@ public class EpisodeController {
         return ResponseEntity.status(status).body(result);
     }
 
-    /** 회차 목록: ?success=false&failureType=DROP 으로 필터 */
+    /**
+     * 회차 목록: {@code ?success=false&failureType=DROP} 으로 필터.
+     * {@code ?page=0&size=50} 을 주면 그 페이지만, 안 주면 전체를 돌려준다.
+     */
     @GetMapping
     public EpisodeListResponse list(
             @PathVariable("runId") Long runId,
             @RequestParam(name = "success", required = false) Boolean success,
             @RequestParam(name = "failureType", required = false) FailureType failureType,
+            @RequestParam(name = "page", required = false) @Min(0) Integer page,
+            @RequestParam(name = "size", required = false) @Min(1) @Max(500) Integer size,
             @AuthenticationPrincipal AuthUser user) {
-        return episodeService.list(runId, success, failureType, user.id());
+        return episodeService.list(runId, success, failureType, page, size, user.id());
     }
 
     /** 회차 하나 (리플레이) */

@@ -30,4 +30,9 @@ public class User {
     }
 
     public void changeApiTokenHash(String hash) { this.apiTokenHash = hash; }
+
+    /** 운영자 권한 부여/회수. 관리자 화면과 기동 시 관리자 지정에서 쓴다. */
+    public void changeRole(Role role) { this.role = role; }
+
+    public boolean isAdmin() { return this.role == Role.ADMIN; }
 }

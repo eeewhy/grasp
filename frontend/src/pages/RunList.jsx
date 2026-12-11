@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Plus, Play, BarChart3, Archive, Info, FlaskConical, X } from "lucide-react";
+import { Search, Plus, Play, BarChart3, Archive, ArchiveRestore, Info, FlaskConical, X, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import Layout from "../components/Layout";
 import Badge from "../components/Badge";
-import { listRuns, createRun, archiveRun, getRunSummary } from "../api/runs";
+import { listRunsPage, createRun, setRunArchived, getRunSummary, runsCsvUrl } from "../api/runs";
 import { ApiError } from "../api/client";
+import { useI18n } from "../i18n";
+
+const PAGE_SIZE = 10;
 
 const EMPTY_FORM = {
   name: "",
@@ -25,8 +28,14 @@ export default function RunList() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  // 입력할 때마다 요청하지 않도록 조금 기다렸다가(디바운스) 서버에 검색어를 보낸다.
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [summary, setSummary] = useState(null);
+  const { t, lang } = useI18n();
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -39,23 +48,42 @@ export default function RunList() {
     setLoading(true);
     setError("");
     try {
-      const data = await listRuns({ archived: false, kind: kindFilter || undefined });
-      setRuns(data);
-      if (data.length > 0 && !data.some((r) => r.id === selectedId)) {
-        setSelectedId(data[0].id);
+      const { items, total: count } = await listRunsPage({
+        archived: showArchived,
+        kind: kindFilter || undefined,
+        name: searchTerm || undefined,
+        page,
+        size: PAGE_SIZE,
+      });
+      setRuns(items);
+      setTotal(count);
+      if (items.length > 0 && !items.some((r) => r.id === selectedId)) {
+        setSelectedId(items[0].id);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "실험 목록을 불러오지 못했습니다.");
+      setError(err instanceof ApiError ? err.message : t("runs.loadError"));
     } finally {
       setLoading(false);
     }
   }
 
+  // 필터·검색어가 바뀌면 첫 페이지로 돌아간다 (3페이지에서 검색하면 결과가 안 보이는 문제 방지).
+  useEffect(() => {
+    setPage(0);
+    setSelectedId(null);
+  }, [kindFilter, showArchived, searchTerm]);
+
   useEffect(() => {
     reload();
-    // kindFilter가 바뀔 때마다 서버에 다시 요청한다.
+    // 필터·검색어·페이지가 바뀌면 서버에 다시 요청한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kindFilter]);
+  }, [kindFilter, showArchived, searchTerm, page]);
+
+  // 검색 입력 디바운스 (300ms)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchTerm(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -64,14 +92,15 @@ export default function RunList() {
     }
     getRunSummary(selectedId)
       .then(setSummary)
-      .catch(() => setSummary(null));
+      .catch(() => {
+        setSummary(null);
+        setError(t("runs.summaryError"));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
-  const filtered = useMemo(
-    () => runs.filter((r) => r.name.toLowerCase().includes(query.toLowerCase())),
-    [runs, query]
-  );
-
+  // 검색·페이징을 서버가 하므로 화면은 받은 목록을 그대로 보여준다.
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const selected = runs.find((r) => r.id === selectedId);
 
   async function handleCreate(e) {
@@ -88,27 +117,34 @@ export default function RunList() {
       await reload();
       setSelectedId(created.id);
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "실험 등록에 실패했습니다.");
+      setFormError(err instanceof ApiError ? err.message : t("runs.form.error"));
     } finally {
       setSubmitting(false);
     }
   }
 
-  async function handleArchive(runId) {
-    if (!window.confirm("이 실험을 보관(아카이브)하시겠습니까?")) return;
-    await archiveRun(runId);
-    await reload();
+  // 보관은 삭제가 아니라 숨김이다. 같은 엔드포인트로 복원도 한다.
+  async function handleArchiveChange(runId, archived) {
+    const confirmKey = archived ? "runs.archiveConfirm" : "runs.restoreConfirm";
+    if (!window.confirm(t(confirmKey))) return;
+    setError("");
+    try {
+      await setRunArchived(runId, archived);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t(archived ? "runs.archiveError" : "runs.restoreError"));
+    }
   }
 
   return (
-    <Layout crumbs={["개요", "실험 목록"]}>
+    <Layout crumbs={[t("dash.crumb.overview"), t("nav.runs")]}>
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <h1 className="page-title">실험 목록</h1>
-          <p className="page-subtitle">로봇팔 학습과 평가 실행(실험)을 관리하고, 결과를 조회·분석할 수 있습니다.</p>
+          <h1 className="page-title">{t("runs.title")}</h1>
+          <p className="page-subtitle">{t("runs.subtitle")}</p>
         </div>
         <button className="btn-primary" onClick={() => setShowForm((v) => !v)}>
-          {showForm ? <X size={16} /> : <Plus size={16} />} {showForm ? "취소" : "실험 등록"}
+          {showForm ? <X size={16} /> : <Plus size={16} />} {showForm ? t("runs.cancel") : t("runs.create")}
         </button>
       </div>
 
@@ -116,21 +152,21 @@ export default function RunList() {
         <form className="card mb-4" onSubmit={handleCreate}>
           <div className="card-title-group mb-3">
             <FlaskConical size={15} />
-            <span className="card-title">새 실험 등록</span>
+            <span className="card-title">{t("runs.form.title")}</span>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <LabeledInput label="실험 이름" required value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
-            <LabeledSelect label="종류" value={form.kind} onChange={(v) => setForm({ ...form, kind: v })} options={["TRAIN", "EVAL"]} />
-            <LabeledSelect label="방법" value={form.method} onChange={(v) => setForm({ ...form, method: v })} options={["PPO", "FIXED"]} />
-            <LabeledInput label="시드 (seed)" type="number" value={form.seed} onChange={(v) => setForm({ ...form, seed: v })} />
-            <LabeledInput label="평가 세트 (evalSet)" required value={form.evalSet} onChange={(v) => setForm({ ...form, evalSet: v })} />
-            <LabeledInput label="초기 자세 (initialPose)" required value={form.initialPose} onChange={(v) => setForm({ ...form, initialPose: v })} />
-            <LabeledInput label="환경 버전 (envVersion)" required value={form.envVersion} onChange={(v) => setForm({ ...form, envVersion: v })} />
-            <LabeledInput label="설명" value={form.description} onChange={(v) => setForm({ ...form, description: v })} />
+          <div className="grid grid-cols-3 gap-3 max-[860px]:grid-cols-1">
+            <LabeledInput label={t("runs.form.name")} required value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+            <LabeledSelect label={t("runs.form.kind")} value={form.kind} onChange={(v) => setForm({ ...form, kind: v })} options={["TRAIN", "EVAL"]} />
+            <LabeledSelect label={t("runs.form.method")} value={form.method} onChange={(v) => setForm({ ...form, method: v })} options={["PPO", "FIXED"]} />
+            <LabeledInput label={t("runs.form.seed")} type="number" value={form.seed} onChange={(v) => setForm({ ...form, seed: v })} />
+            <LabeledInput label={t("runs.form.evalSet")} required value={form.evalSet} onChange={(v) => setForm({ ...form, evalSet: v })} />
+            <LabeledInput label={t("runs.form.initialPose")} required value={form.initialPose} onChange={(v) => setForm({ ...form, initialPose: v })} />
+            <LabeledInput label={t("runs.form.envVersion")} required value={form.envVersion} onChange={(v) => setForm({ ...form, envVersion: v })} />
+            <LabeledInput label={t("runs.form.description")} value={form.description} onChange={(v) => setForm({ ...form, description: v })} />
           </div>
           {formError && <div className="mt-2 text-xs text-danger">{formError}</div>}
           <button type="submit" className="btn-primary mt-4" disabled={submitting}>
-            {submitting ? "등록 중..." : "등록"}
+            {submitting ? t("runs.form.submitting") : t("runs.form.submit")}
           </button>
         </form>
       )}
@@ -138,17 +174,32 @@ export default function RunList() {
       <div className="mb-4 flex flex-wrap gap-2.5">
         <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-muted">
           <Search size={14} />
-          <input className="flex-1 border-none bg-transparent text-[13px] text-text outline-none" placeholder="실험명 검색..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input
+            className="flex-1 border-none bg-transparent text-[13px] text-text outline-none"
+            placeholder={t("runs.search")}
+            aria-label={t("runs.search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
         <select
           className="rounded-lg border border-border bg-elevated px-2.5 py-2 text-[12.5px] text-muted"
           value={kindFilter}
+          aria-label={t("runs.form.kind")}
           onChange={(e) => setKindFilter(e.target.value)}
         >
-          <option value="">종류 전체 (TRAIN/EVAL)</option>
+          <option value="">{t("runs.kindAll")}</option>
           <option value="TRAIN">TRAIN</option>
           <option value="EVAL">EVAL</option>
         </select>
+        <label className="flex items-center gap-2 rounded-lg border border-border bg-elevated px-3 py-2 text-[12.5px] text-muted">
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          <span>{t("runs.showArchived")}</span>
+        </label>
+        {/* CSV는 서버가 만들어 바로 내려주므로 링크로 받는다 (세션 쿠키가 같이 간다) */}
+        <a className="icon-btn" href={runsCsvUrl({ archived: showArchived, lang })}>
+          <Download size={14} /> {t("export.csv")}
+        </a>
       </div>
 
       {error && <div className="empty-note mb-4"><Info size={14} />{error}</div>}
@@ -158,32 +209,34 @@ export default function RunList() {
           <div className="card-header">
             <div className="card-title-group">
               <FlaskConical size={15} />
-              <span className="card-title">실험 목록 (총 {filtered.length}개)</span>
+              <span className="card-title">
+                {t(showArchived ? "runs.archivedListTitle" : "runs.listTitle", { count: total })}
+              </span>
             </div>
           </div>
 
           {loading ? (
-            <div className="empty-note"><Info size={14} />불러오는 중...</div>
-          ) : filtered.length === 0 ? (
-            <div className="empty-note"><Info size={14} />등록된 실험이 없습니다. "실험 등록"으로 새 실험을 추가하세요.</div>
+            <div className="empty-note"><Info size={14} />{t("common.loading")}</div>
+          ) : runs.length === 0 ? (
+            <div className="empty-note"><Info size={14} />{t(showArchived ? "runs.archivedEmpty" : "runs.empty")}</div>
           ) : (
             <div className="scroll-x">
               <table>
                 <thead>
                   <tr>
-                    <th>실험명</th>
-                    <th>종류</th>
-                    <th>방법</th>
-                    <th>시드</th>
-                    <th>평가 세트</th>
-                    <th>환경 버전</th>
-                    <th>상태</th>
-                    <th>생성일</th>
-                    <th>작업</th>
+                    <th>{t("table.name")}</th>
+                    <th>{t("table.kind")}</th>
+                    <th>{t("table.method")}</th>
+                    <th>{t("table.seed")}</th>
+                    <th>{t("table.evalSet")}</th>
+                    <th>{t("table.envVersion")}</th>
+                    <th>{t("table.status")}</th>
+                    <th>{t("table.createdAt")}</th>
+                    <th>{t("table.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((r) => (
+                  {runs.map((r) => (
                     <tr
                       key={r.id}
                       className={"cursor-pointer" + (r.id === selectedId ? " bg-accent/10" : "")}
@@ -204,8 +257,22 @@ export default function RunList() {
                       <td className="text-muted">{r.createdAt?.replace("T", " ").slice(0, 16)}</td>
                       <td>
                         <div className="flex gap-1">
-                          <button className="icon-btn-plain" onClick={(e) => { e.stopPropagation(); navigate(`/runs/${r.id}`); }}><BarChart3 size={14} /></button>
-                          <button className="icon-btn-plain" onClick={(e) => { e.stopPropagation(); handleArchive(r.id); }}><Archive size={14} /></button>
+                          <button
+                            className="icon-btn-plain"
+                            title={t("runs.detail")}
+                            aria-label={t("runs.detail")}
+                            onClick={(e) => { e.stopPropagation(); navigate(`/runs/${r.id}`); }}
+                          >
+                            <BarChart3 size={14} />
+                          </button>
+                          <button
+                            className="icon-btn-plain"
+                            title={t(showArchived ? "runs.restore" : "runs.archive")}
+                            aria-label={t(showArchived ? "runs.restore" : "runs.archive")}
+                            onClick={(e) => { e.stopPropagation(); handleArchiveChange(r.id, !showArchived); }}
+                          >
+                            {showArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -215,16 +282,38 @@ export default function RunList() {
             </div>
           )}
 
+          {totalPages > 1 && (
+            <nav className="mt-3 flex items-center justify-center gap-2 text-[12.5px]" aria-label={t("page.label")}>
+              <button
+                className="icon-btn"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                aria-label={t("page.prev")}
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <span className="text-muted">{t("page.of", { page: page + 1, total: totalPages })}</span>
+              <button
+                className="icon-btn"
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                aria-label={t("page.next")}
+              >
+                <ChevronRight size={14} />
+              </button>
+            </nav>
+          )}
+
           <div className="empty-note mt-3">
             <Info size={14} />
-            SAMPLE: 시스템 시연 및 예시를 위한 예시 실험 데이터로, 실제 연구 결과가 아닙니다.
+            {t("runs.sampleNote")}
           </div>
         </div>
 
         <div className="card sticky top-[18px]">
           <div className="card-title-group mb-3.5">
             <Info size={14} />
-            <span className="card-title">선택한 실험 요약</span>
+            <span className="card-title">{t("runs.summary.title")}</span>
           </div>
 
           {selected && (
@@ -236,33 +325,33 @@ export default function RunList() {
                     {selected.name} {selected.source === "SAMPLE" && <span className="text-[11.5px] font-semibold text-warning">SAMPLE</span>}
                   </div>
                   <div className="mt-0.5 text-xs text-muted">
-                    {selected.kind === "EVAL" ? "평가(EVAL)" : "학습(TRAIN)"} · {selected.method}
+                    {selected.kind === "EVAL" ? t("runs.kind.EVAL") : t("runs.kind.TRAIN")} · {selected.method}
                   </div>
                 </div>
                 <Badge kind={selected.status} />
               </div>
 
               <dl className="flex flex-col gap-2">
-                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">성공률</dt><dd className="m-0 font-semibold">{summary ? `${(summary.successRate * 100).toFixed(1)}%` : "—"}</dd></div>
-                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">평가 세트</dt><dd className="m-0 font-semibold">{selected.evalSet}</dd></div>
-                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">환경 버전</dt><dd className="m-0 font-semibold">{selected.envVersion}</dd></div>
-                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted"># 시드</dt><dd className="m-0 font-semibold">{selected.seed}</dd></div>
-                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">생성일</dt><dd className="m-0 font-semibold">{selected.createdAt?.replace("T", " ").slice(0, 16)}</dd></div>
+                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">{t("table.successRate")}</dt><dd className="m-0 font-semibold">{summary ? `${(summary.successRate * 100).toFixed(1)}%` : "—"}</dd></div>
+                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">{t("table.evalSet")}</dt><dd className="m-0 font-semibold">{selected.evalSet}</dd></div>
+                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">{t("table.envVersion")}</dt><dd className="m-0 font-semibold">{selected.envVersion}</dd></div>
+                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">{t("runs.summary.seed")}</dt><dd className="m-0 font-semibold">{selected.seed}</dd></div>
+                <div className="flex justify-between text-[13px]"><dt className="font-normal text-muted">{t("table.createdAt")}</dt><dd className="m-0 font-semibold">{selected.createdAt?.replace("T", " ").slice(0, 16)}</dd></div>
               </dl>
 
               {selected.description && (
                 <>
-                  <div className="mt-4 mb-1.5 text-xs text-muted">설명</div>
+                  <div className="mt-4 mb-1.5 text-xs text-muted">{t("runs.form.description")}</div>
                   <p className="m-0 text-[12.5px] leading-[1.6] text-text">{selected.description}</p>
                 </>
               )}
 
               <div className="mt-[18px] flex gap-2">
                 <button className="btn-ghost flex-1 justify-center" onClick={() => navigate(`/runs/${selected.id}`)}>
-                  <BarChart3 size={14} /> 결과 상세 보기
+                  <BarChart3 size={14} /> {t("runs.detail")}
                 </button>
                 <button className="btn-primary flex-1 justify-center" onClick={() => navigate("/replay")}>
-                  <Play size={14} /> 리플레이 실행
+                  <Play size={14} /> {t("runs.replay")}
                 </button>
               </div>
             </>

@@ -40,7 +40,8 @@ public class FileStorageService {
         String ext = extensionOf(file.getOriginalFilename());
         if (!allowedExt.contains(ext)) {
             throw new BadRequestException("FILE_EXTENSION",
-                    "허용되지 않는 확장자입니다: " + ext + " (허용: " + allowedExt + ")");
+                    "허용되지 않는 확장자입니다: " + ext + " (허용: " + allowedExt + ")",
+                    ext, allowedExt);
         }
         String key = UUID.randomUUID() + "." + ext;
         Path target = storageDir.resolve(key).normalize();

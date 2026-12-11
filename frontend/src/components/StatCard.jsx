@@ -10,7 +10,7 @@ const TONE_CLASSES = {
 // Tailwind: className은 전부 Tailwind 유틸리티 클래스 (별도 .css 파일 없음).
 export default function StatCard({ icon: Icon, label, value, delta, tone = "accent" }) {
   return (
-    <div className="flex flex-1 items-start gap-3.5 rounded-card border border-border bg-elevated px-5 py-[18px] shadow-card">
+    <div className="flex min-w-[200px] flex-1 items-start gap-3.5 rounded-card border border-border bg-elevated px-5 py-[18px] shadow-card">
       <div className={`flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-[9px] ${TONE_CLASSES[tone]}`}>
         <Icon size={18} />
       </div>

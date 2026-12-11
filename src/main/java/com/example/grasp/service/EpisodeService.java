@@ -8,6 +8,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.grasp.domain.Attachment;
@@ -54,7 +58,8 @@ public class EpisodeService {
         for (EpisodeItem item : items) {
             if (!numbers.add(item.episodeNo())) {
                 throw new BadRequestException("DUPLICATE_EPISODE_NO",
-                        "같은 묶음 안에 episodeNo=" + item.episodeNo() + "가 두 번 있습니다.");
+                        "같은 묶음 안에 episodeNo=" + item.episodeNo() + "가 두 번 있습니다.",
+                        item.episodeNo());
             }
         }
 
@@ -76,8 +81,8 @@ public class EpisodeService {
                 skipped++;                                                // 동일 재전송
             } else {
                 log.warn("episode conflict runId={} episodeNo={}", runId, item.episodeNo());
-                throw new ConflictException("EPISODE_CONFLICT",
-                        "episodeNo=" + item.episodeNo() + " already exists with different content");
+                // 메시지 번들(error.EPISODE_CONFLICT)이 회차 번호를 요청 언어로 문장에 넣는다.
+                throw new ConflictException("EPISODE_CONFLICT", item.episodeNo());
             }
         }
 
@@ -87,19 +92,38 @@ public class EpisodeService {
         return new EpisodeBatchResult(runId, items.size(), created, skipped);
     }
 
-    /** 회차 목록. success, failureType으로 거를 수 있다. */
+    /**
+     * 회차 목록. success, failureType으로 거를 수 있고 page/size로 나눠 받을 수 있다.
+     *
+     * <p>필터는 전부 DB에서 처리한다 — 메모리에서 걸러내면 전체 건수와 페이지 수가 어긋난다.
+     * page/size를 안 주면 예전처럼 전체를 한 번에 돌려준다.
+     */
     @Transactional(readOnly = true)
-    public EpisodeListResponse list(Long runId, Boolean success, FailureType failureType, Long userId) {
+    public EpisodeListResponse list(Long runId, Boolean success, FailureType failureType,
+                                    Integer page, Integer size, Long userId) {
         runService.requireOwnedRun(runId, userId);
-        List<Episode> episodes = (success == null)
-                ? episodeRepository.findByRunIdOrderByEpisodeNo(runId)
-                : episodeRepository.findByRunIdAndSuccessOrderByEpisodeNo(runId, success);
+        Sort sort = Sort.by("episodeNo");
+        Pageable pageable = (page == null || size == null)
+                ? Pageable.unpaged(sort)
+                : PageRequest.of(page, size, sort);
 
-        List<EpisodeResponse> items = episodes.stream()
-                .filter(e -> failureType == null || e.getFailureType() == failureType)
-                .map(EpisodeResponse::from)
-                .toList();
-        return new EpisodeListResponse(runId, items.size(), items);
+        Page<Episode> found;
+        if (success == null && failureType == null) {
+            found = episodeRepository.findByRunId(runId, pageable);
+        } else if (failureType == null) {
+            found = episodeRepository.findByRunIdAndSuccess(runId, success, pageable);
+        } else if (success == null) {
+            found = episodeRepository.findByRunIdAndFailureType(runId, failureType, pageable);
+        } else {
+            found = episodeRepository.findByRunIdAndSuccessAndFailureType(runId, success, failureType, pageable);
+        }
+
+        List<EpisodeResponse> items = found.map(EpisodeResponse::from).getContent();
+        if (pageable.isUnpaged()) {
+            return EpisodeListResponse.all(runId, items);
+        }
+        return new EpisodeListResponse(runId, (int) found.getTotalElements(), items,
+                found.getNumber(), found.getSize(), found.getTotalPages());
     }
 
     /** 회차 하나 (리플레이 화면) */

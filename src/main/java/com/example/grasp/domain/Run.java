@@ -54,5 +54,8 @@ public class Run {
 
     public void archive() { this.archived = true; this.updatedAt = LocalDateTime.now(); }
 
+    /** 보관 해제. 회차 기록은 보관 중에도 지우지 않으므로 그대로 되살아난다. */
+    public void restore() { this.archived = false; this.updatedAt = LocalDateTime.now(); }
+
     public void markCollecting() { this.status = RunStatus.COLLECTING; }
 }

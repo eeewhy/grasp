@@ -5,12 +5,13 @@ import Layout from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import { signup } from "../api/auth";
 import { ApiError } from "../api/client";
+import { useI18n } from "../i18n";
 
 const FEATURES = [
-  { icon: FlaskConical, title: "실험 관리", desc: "실험 설정, 실행, 결과를 체계적으로 관리" },
-  { icon: Scale, title: "실행 비교", desc: "모델·설정 간 성능을 정량적으로 비교" },
-  { icon: PlayCircle, title: "회차 리플레이", desc: "실패·성공 사례를 회차 단위로 재확인" },
-  { icon: Box, title: "모델 보관함", desc: "학습된 모델을 등록·버전 관리하고 재사용" },
+  { icon: FlaskConical, key: "runs" },
+  { icon: Scale, key: "compare" },
+  { icon: PlayCircle, key: "replay" },
+  { icon: Box, key: "models" },
 ];
 
 // Tailwind: className은 전부 Tailwind 유틸리티. "card", "btn-primary" 같은 단어형 클래스는
@@ -24,10 +25,12 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t } = useI18n();
 
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [signupPasswordConfirm, setSignupPasswordConfirm] = useState("");
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -37,7 +40,7 @@ export default function Login() {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "로그인에 실패했습니다.");
+      setError(err instanceof ApiError ? err.message : t("login.failed"));
     } finally {
       setSubmitting(false);
     }
@@ -46,27 +49,32 @@ export default function Login() {
   async function handleSignup(e) {
     e.preventDefault();
     setError("");
+    // 서버도 passwordConfirm을 검증하지만(PASSWORD_MISMATCH), 왕복 없이 먼저 알려준다.
+    if (signupPassword !== signupPasswordConfirm) {
+      setError(t("signup.mismatch"));
+      return;
+    }
     setSubmitting(true);
     try {
       await signup({
         email: signupEmail,
         password: signupPassword,
-        passwordConfirm: signupPassword,
+        passwordConfirm: signupPasswordConfirm,
         nickname: signupName,
       });
       await login(signupEmail, signupPassword);
       navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "회원가입에 실패했습니다.");
+      setError(err instanceof ApiError ? err.message : t("signup.failed"));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <Layout crumbs={["로그인", "회원가입"]}>
-      <h1 className="page-title">로그인 / 회원가입</h1>
-      <p className="page-subtitle">GraspLab 로봇팔 실험 플랫폼에 로그인하여 실험 관리와 분석을 시작하세요.</p>
+    <Layout crumbs={[t("login.crumb.login"), t("login.crumb.signup")]}>
+      <h1 className="page-title">{t("login.title")}</h1>
+      <p className="page-subtitle">{t("login.subtitle")}</p>
 
       <div className="grid items-stretch gap-[18px] grid-cols-[1.1fr_1.3fr_1fr] max-[1200px]:grid-cols-1">
         <div className="relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-card border border-border bg-[linear-gradient(160deg,#1a1030,#0a0a14_70%)] max-[1200px]:min-h-[220px]">
@@ -83,7 +91,7 @@ export default function Login() {
               }
               onClick={() => { setTab("login"); setError(""); }}
             >
-              로그인
+              {t("login.tab.login")}
             </button>
             <button
               className={
@@ -92,7 +100,7 @@ export default function Login() {
               }
               onClick={() => { setTab("signup"); setError(""); }}
             >
-              회원가입
+              {t("login.tab.signup")}
             </button>
           </div>
 
@@ -100,13 +108,13 @@ export default function Login() {
             <div className="mx-auto mb-2.5 flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-gradient-to-br from-accent to-[#5b3fd6] text-white">
               <FlaskConical size={18} />
             </div>
-            <div className="text-lg font-bold">GraspLab</div>
-            <div className="text-xs text-muted">로봇팔 실험 관리 플랫폼</div>
+            <div className="text-lg font-bold">{t("common.appName")}</div>
+            <div className="text-xs text-muted">{t("common.brandSub")}</div>
           </div>
 
           {tab === "login" ? (
             <form onSubmit={handleLogin}>
-              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">이메일</label>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("login.email")}</label>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated-2 px-3 py-2.5 text-muted">
                 <Mail size={15} />
                 <input
@@ -119,7 +127,7 @@ export default function Login() {
                 />
               </div>
 
-              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">비밀번호</label>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("login.password")}</label>
               <div
                 className={
                   "flex items-center gap-2 rounded-lg border bg-elevated-2 px-3 py-2.5 text-muted " +
@@ -132,7 +140,7 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   type={showPw ? "text" : "password"}
-                  placeholder="비밀번호"
+                  placeholder={t("login.passwordPlaceholder")}
                   required
                 />
                 <button type="button" className="flex cursor-pointer border-none bg-transparent text-muted" onClick={() => setShowPw((v) => !v)}>
@@ -142,30 +150,30 @@ export default function Login() {
               {error && <div className="mt-1.5 text-xs text-danger">{error}</div>}
 
               <button type="submit" className="btn-primary mt-4 w-full justify-center" disabled={submitting}>
-                {submitting ? "로그인 중..." : "로그인"}
+                {submitting ? t("login.submitting") : t("login.submit")}
               </button>
               <button type="button" className="btn-ghost mt-2.5 w-full" onClick={() => { setTab("signup"); setError(""); }}>
-                회원가입으로 이동
+                {t("login.toSignup")}
               </button>
 
               <div className="mt-[18px] flex items-center justify-center gap-1.5 text-xs text-muted">
-                <Info size={13} /> 회원이 아니어도 서비스 소개만 확인할 수 있습니다.
+                <Info size={13} /> {t("login.guestNote")}
               </div>
             </form>
           ) : (
             <form onSubmit={handleSignup}>
-              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">닉네임</label>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("signup.nickname")}</label>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated-2 px-3 py-2.5 text-muted">
                 <User size={15} />
                 <input
                   className="flex-1 border-none bg-transparent text-[13.5px] text-text outline-none"
                   value={signupName}
                   onChange={(e) => setSignupName(e.target.value)}
-                  placeholder="홍길동"
+                  placeholder={t("signup.nicknamePlaceholder")}
                   required
                 />
               </div>
-              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">이메일</label>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("login.email")}</label>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated-2 px-3 py-2.5 text-muted">
                 <Mail size={15} />
                 <input
@@ -177,7 +185,7 @@ export default function Login() {
                   required
                 />
               </div>
-              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">비밀번호</label>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("login.password")}</label>
               <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated-2 px-3 py-2.5 text-muted">
                 <Lock size={15} />
                 <input
@@ -185,31 +193,49 @@ export default function Login() {
                   type="password"
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder="8자 이상"
+                  placeholder={t("signup.passwordPlaceholder")}
+                  required
+                  minLength={8}
+                />
+              </div>
+              <label className="mt-3 mb-1.5 block text-[12.5px] text-muted">{t("signup.passwordConfirm")}</label>
+              <div
+                className={
+                  "flex items-center gap-2 rounded-lg border bg-elevated-2 px-3 py-2.5 text-muted " +
+                  (signupPasswordConfirm && signupPassword !== signupPasswordConfirm ? "border-danger" : "border-border")
+                }
+              >
+                <Lock size={15} />
+                <input
+                  className="flex-1 border-none bg-transparent text-[13.5px] text-text outline-none"
+                  type="password"
+                  value={signupPasswordConfirm}
+                  onChange={(e) => setSignupPasswordConfirm(e.target.value)}
+                  placeholder={t("signup.passwordConfirmPlaceholder")}
                   required
                   minLength={8}
                 />
               </div>
               {error && <div className="mt-1.5 text-xs text-danger">{error}</div>}
               <button type="submit" className="btn-primary mt-4 w-full justify-center" disabled={submitting}>
-                {submitting ? "가입 중..." : "회원가입"}
+                {submitting ? t("signup.submitting") : t("signup.submit")}
               </button>
             </form>
           )}
         </div>
 
         <div className="card flex flex-col">
-          <div className="mb-1 text-[15px] font-bold">GraspLab 플랫폼 주요 기능</div>
-          <p className="card-sub">로봇팔 실험의 전체 흐름을 한 곳에서 관리하고 분석합니다.</p>
+          <div className="mb-1 text-[15px] font-bold">{t("login.features.title")}</div>
+          <p className="card-sub">{t("login.features.sub")}</p>
           <ul className="mt-4 flex flex-col gap-3 list-none p-0">
             {FEATURES.map((f) => (
-              <li key={f.title} className="flex items-start gap-3 rounded-lg border border-border bg-elevated-2 p-3">
+              <li key={f.key} className="flex items-start gap-3 rounded-lg border border-border bg-elevated-2 p-3">
                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-strong">
                   <f.icon size={17} />
                 </div>
                 <div>
-                  <div className="text-[13px] font-semibold">{f.title}</div>
-                  <div className="mt-0.5 text-xs text-muted">{f.desc}</div>
+                  <div className="text-[13px] font-semibold">{t(`login.feature.${f.key}.title`)}</div>
+                  <div className="mt-0.5 text-xs text-muted">{t(`login.feature.${f.key}.desc`)}</div>
                 </div>
               </li>
             ))}
