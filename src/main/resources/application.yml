@@ -49,3 +49,13 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+  metrics:
+    tags:
+      application: grasplab
+    distribution:
+      # p95 같은 분위수를 Grafana에서 계산하려면 히스토그램 버킷이 필요하다.
+      # (기본값은 count/sum 만 내보내서 평균까지만 구할 수 있다.)
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s,2s
