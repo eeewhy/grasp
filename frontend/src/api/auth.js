@@ -38,7 +38,7 @@ export function signup({ email, password, passwordConfirm, nickname }) {
   });
 }
 
-// 유니티 결과를 보내는 Python 수집기가 쓸 토큰. 다시 발급받으면 이전 토큰은 무효가 된다.
+// 시뮬레이터 결과를 보내는 Python 수집기가 쓸 토큰. 다시 발급받으면 이전 토큰은 무효가 된다.
 export function issueCollectorToken() {
   return apiFetch("/users/me/token", { method: "POST" });
 }
