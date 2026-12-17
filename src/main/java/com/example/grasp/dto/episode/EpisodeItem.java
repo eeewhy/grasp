@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-/** Unity 결과 JSON의 회차 한 건 */
+/** 평가 결과 JSON의 회차 한 건 */
 public record EpisodeItem(
         @NotNull(message = "회차 번호가 필요합니다.")
         @Min(value = 1, message = "회차 번호는 1 이상이어야 합니다.")

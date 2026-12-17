@@ -1,6 +1,6 @@
 # 회차 결과 수집기
 
-Unity 결과 JSON을 서버의 `POST /api/runs/{runId}/episodes`로 보냅니다.
+시뮬레이터 평가 결과 JSON을 서버의 `POST /api/runs/{runId}/episodes`로 보냅니다.
 
 ## 설치
 ```

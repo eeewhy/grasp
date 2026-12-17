@@ -43,7 +43,7 @@
 | 순서 | 할 일 | 선행 조건 | 완료 기준 |
 |---|---|---|---|
 | 1 | PR #1 코드 읽고 로컬에서 실행해 보기 | - | 위 API를 직접 호출해 봄 |
-| 2 | Unity 평가 결과를 `sample-episodes.json` 형식으로 저장 | - | 실제 회차 JSON 1건 |
+| 2 | 시뮬레이터 평가 결과를 `sample-episodes.json` 형식으로 저장 | - | 실제 회차 JSON 1건 |
 | 3 | Python 수집기 작성 (JSON 읽기 → `POST /api/runs/{id}/episodes`) | A의 수집 토큰 | 같은 파일 두 번 보내면 201 → 200 |
 | 4 | 실패 회차 영상 올리기 → 회차에 연결 | A의 첨부 업로드 API | `GET .../episodes/{no}`에 `videoUrl` 표시 |
 | 5 | C에게 응답 JSON 예시 전달 (summary, comparisons, dashboard) | - | C가 화면 목업 시작 |
