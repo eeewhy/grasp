@@ -24,7 +24,9 @@ spring:
     type: caffeine
     cache-names: runSummary
     caffeine:
-      spec: maximumSize=500,expireAfterWrite=10m
+      # recordStats: Micrometer 가 적중/실패/축출 수를 지표로 내보내게 한다.
+      # 없으면 cache.size 만 나오고 Grafana 의 캐시 패널이 빈다.
+      spec: maximumSize=500,expireAfterWrite=10m,recordStats
   servlet:
     multipart:
       max-file-size: 200MB
